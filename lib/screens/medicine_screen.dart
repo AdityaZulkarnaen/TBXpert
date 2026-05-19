@@ -1,57 +1,88 @@
 import 'package:flutter/material.dart';
 
+import '../models/medicine_reminder.dart';
+import 'add_reminder_screen.dart';
+
 const Color _primary = Color(0xFF0E7C8E);
 const Color _primaryDark = Color(0xFF0A6B7A);
 const Color _surface = Colors.white;
 const Color _textDark = Color(0xFF0E2E36);
 const Color _textMuted = Color(0xFF6C7E84);
 
-class MedicineScreen extends StatelessWidget {
+class MedicineScreen extends StatefulWidget {
   const MedicineScreen({super.key});
 
   @override
+  State<MedicineScreen> createState() => _MedicineScreenState();
+}
+
+class _MedicineScreenState extends State<MedicineScreen> {
+  final List<MedicineReminder> _reminders = [
+    const MedicineReminder(
+      time: '08:00',
+      name: 'Paracetamol',
+      dose: '1',
+      doseUnit: 'Tablet',
+      beforeMeal: false,
+      afterMeal: true,
+    ),
+  ];
+
+  @override
   Widget build(BuildContext context) {
+    final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
+
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildProfileCard(),
-            const SizedBox(height: 18),
-            _buildWelcome(),
-            const SizedBox(height: 16),
-            _buildProgressCard(),
-            const SizedBox(height: 18),
-            const Text(
-              "Today's reminder",
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: _textDark,
-              ),
+      child: Stack(
+        children: [
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildProfileCard(),
+                const SizedBox(height: 18),
+                _buildWelcome(),
+                const SizedBox(height: 16),
+                _buildProgressCard(),
+                const SizedBox(height: 18),
+                const Text(
+                  "Today's reminder",
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: _textDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (_reminders.isNotEmpty) ...[
+                  _buildMainReminderCard(_reminders.first),
+                  const SizedBox(height: 14),
+                ],
+                for (int i = 1; i < _reminders.length; i++) ...[
+                  _buildReminderTile(_reminders[i]),
+                  const SizedBox(height: 12),
+                ],
+              ],
             ),
-            const SizedBox(height: 12),
-            _buildMainReminderCard(),
-            const SizedBox(height: 14),
-            _buildReminderTile(
-              time: '09:00',
-              title: 'Bodrex',
-              subtitle: '1 Tablet - Before or After meal',
-              checked: false,
-            ),
-            const SizedBox(height: 12),
-            _buildReminderTile(
-              time: '10:00',
-              title: 'Asam Mefenamat',
-              subtitle: '1 Tablet - Before or After meal',
-              checked: false,
-            ),
-          ],
-        ),
+          ),
+          Positioned(
+            right: 20,
+            bottom: 84 + bottomInset,
+            child: _buildAddReminderButton(),
+          ),
+        ],
       ),
     );
+  }
+
+  Future<void> _openAddReminder() async {
+    final MedicineReminder? reminder = await Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const AddReminderScreen()),
+    );
+    if (reminder == null) return;
+    setState(() => _reminders.add(reminder));
   }
 
   Widget _buildProfileCard() {
@@ -283,7 +314,7 @@ class MedicineScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMainReminderCard() {
+  Widget _buildMainReminderCard(MedicineReminder reminder) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
@@ -311,31 +342,31 @@ class MedicineScreen extends StatelessWidget {
                 child: const Icon(Icons.medication_rounded, color: Color( 0xFF09637E)),
               ),
               const SizedBox(width: 12),
-              const Text(
-                '08:00',
-                style: TextStyle(
+              Text(
+                reminder.time,
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: Color( 0xFF09637E),
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Paracetamol',
-                      style: TextStyle(
+                      reminder.name,
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: _textDark,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      '1 Tablet - Before or After meal',
-                      style: TextStyle(fontSize: 11, color: _textMuted),
+                      '${reminder.doseLabel} - ${reminder.consumeLabel}',
+                      style: const TextStyle(fontSize: 11, color: _textMuted),
                     ),
                   ],
                 ),
@@ -380,12 +411,7 @@ class MedicineScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildReminderTile({
-    required String time,
-    required String title,
-    required String subtitle,
-    required bool checked,
-  }) {
+  Widget _buildReminderTile(MedicineReminder reminder) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
@@ -405,18 +431,18 @@ class MedicineScreen extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: Color( 0xFF09637E).withValues(alpha: 0.1),
+              color: const Color(0xFF09637E).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.medication_rounded, color: Color( 0xFF09637E)),
+            child: const Icon(Icons.medication_rounded, color: _primary),
           ),
           const SizedBox(width: 12),
           Text(
-            time,
+            reminder.time,
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color( 0xFF09637E),
+              color: _primary,
             ),
           ),
           const SizedBox(width: 12),
@@ -425,7 +451,7 @@ class MedicineScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  reminder.name,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -434,7 +460,7 @@ class MedicineScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  subtitle,
+                  '${reminder.doseLabel} - ${reminder.consumeLabel}',
                   style: const TextStyle(fontSize: 11, color: _textMuted),
                 ),
               ],
@@ -447,11 +473,44 @@ class MedicineScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: Colors.black26),
             ),
-            child: checked
-                ? const Icon(Icons.check, size: 16, color: Color( 0xFF09637E))
-                : const SizedBox.shrink(),
+            child: const SizedBox.shrink(),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAddReminderButton() {
+    return GestureDetector(
+      onTap: _openAddReminder,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        decoration: BoxDecoration(
+          color: _primary,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.add, color: Colors.white),
+            SizedBox(width: 10),
+            Text(
+              'Add Reminder',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
