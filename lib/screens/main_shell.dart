@@ -45,16 +45,7 @@ class _MainShellState extends State<MainShell> {
       // Keyboard is allowed to overlap the bottom nav; individual screens
       // (e.g. Consult) handle the keyboard inset on their own input fields.
       resizeToAvoidBottomInset: false,
-      appBar: AppBar(
-        title: Text(
-          _titles[_index],
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.grey.shade50,
-        foregroundColor: Color(0xFF315660),
-        elevation: 0,
-        centerTitle: true,
-      ),
+      appBar: null,
       body: IndexedStack(index: _index, children: _tabs),
       bottomNavigationBar: FloatingNavBar(
         currentIndex: _index,

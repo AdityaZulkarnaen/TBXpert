@@ -26,7 +26,7 @@ class FloatingNavBar extends StatelessWidget {
 
   // Visual tokens — kept here so the look stays consistent.
   static const Color _barColor = Colors.white;
-  static const Color _activeColor = Color(0xFF1a434e); // Colors.deepPurpleAccent; --- IGNORE ---
+  static const Color _activeColor = Color(0xFF315660); // Colors.deepPurpleAccent; --- IGNORE ---
   static const Color _iconColor = Colors.white;
 
   @override
@@ -51,8 +51,8 @@ class FloatingNavBar extends StatelessWidget {
           return _NavItemTile(
             item: items[i],
             active: i == currentIndex,
-            activeColor: Color(0xFF1a434e), // _activeColor, --- IGNORE ---
-            iconColor: (i == currentIndex) ?  Colors.white : Color(0xFF1a434e), // _iconColor, --- IGNORE ---
+            activeColor: Color(0xFF315660), // _activeColor, --- IGNORE ---
+            iconColor: (i == currentIndex) ?  Colors.white : Color(0xFF315660), // _iconColor, --- IGNORE ---
             onTap: () => onTap(i),
           );
         }),
