@@ -70,9 +70,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                       'Add reminder',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: _primary,
+                        color: Color(0xFF09637E),
                       ),
                     ),
                   ),
@@ -170,7 +170,11 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
-                    color: _primary,
+                    gradient: const LinearGradient(
+                  colors: [Color(0xFF09637E), Color(0xFF088395)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
                     borderRadius: BorderRadius.circular(28),
                   ),
                   child: const Text(
@@ -196,15 +200,23 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     return GestureDetector(
       onTap: () => setState(() => _schedule = label),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? _primary : Colors.white,
+          gradient: active
+              ? const LinearGradient(
+                  colors: [Color(0xFF09637E), Color(0xFF088395)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : const LinearGradient(
+                  colors: [Colors.white, Colors.white],
+                ),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             color: active ? Colors.white : _textDark,
           ),
@@ -231,9 +243,13 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
               alignment: Alignment.center,
               child: Container(
                 height: itemExtent + 18,
-                margin: const EdgeInsets.symmetric(horizontal: 20),
+                margin: const EdgeInsets.symmetric(horizontal: 64),
                 decoration: BoxDecoration(
-                  color: _primary,
+                  gradient: const LinearGradient(
+                  colors: [Color(0xFF09637E), Color(0xFF088395)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
                   borderRadius: BorderRadius.circular(26),
                 ),
               ),
