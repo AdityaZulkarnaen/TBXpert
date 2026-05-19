@@ -90,13 +90,13 @@ class _MedicineScreenState extends State<MedicineScreen> {
   }
 
   Future<void> _openAddReminder() async {
-    final MedicineReminder? reminder = await Navigator.of(context).push(
+    final List<MedicineReminder>? reminders = await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => AddReminderScreen(selectedDate: _selectedDate),
       ),
     );
-    if (reminder == null) return;
-    setState(() => _reminders.add(reminder));
+    if (reminders == null || reminders.isEmpty) return;
+    setState(() => _reminders.addAll(reminders));
   }
 
   Widget _buildProfileCard() {

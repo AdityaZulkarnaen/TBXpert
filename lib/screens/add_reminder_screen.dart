@@ -443,17 +443,28 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
         ? '1'
         : _doseController.text.trim();
 
-    final reminder = MedicineReminder(
-      date: widget.selectedDate,
-      time: _formatTime(_time),
-      name: name,
-      dose: dose,
-      doseUnit: _doseUnit,
-      beforeMeal: _consumeWhen == 'Before Meal',
-      afterMeal: _consumeWhen == 'After Meal',
-    );
+    final int duration = int.tryParse(_durationController.text.trim()) ?? 1;
+    final List<MedicineReminder> reminders = [];
+    final DateTime startDate = widget.selectedDate;
+    final DateTime endDate = _addDuration(startDate, duration, _durationUnit);
 
-    Navigator.of(context).pop(reminder);
+    DateTime date = startDate;
+    while (date.isBefore(endDate) || _isSameDay(date, endDate)) {
+      reminders.add(
+        MedicineReminder(
+          date: date,
+          time: _formatTime(_time),
+          name: name,
+          dose: dose,
+          doseUnit: _doseUnit,
+          beforeMeal: _consumeWhen == 'Before Meal',
+          afterMeal: _consumeWhen == 'After Meal',
+        ),
+      );
+      date = _addScheduleStep(date, _schedule);
+    }
+
+    Navigator.of(context).pop(reminders);
   }
 
   String _formatTime(TimeOfDay time) {
@@ -469,5 +480,41 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   void _ensureWheelControllers() {
     _hourController ??= FixedExtentScrollController(initialItem: _time.hour);
     _minuteController ??= FixedExtentScrollController(initialItem: _time.minute);
+  }
+
+  DateTime _addDuration(DateTime start, int value, String unit) {
+    switch (unit) {
+      case 'Week':
+        return start.add(Duration(days: value * 7));
+      case 'Month':
+        return _addMonths(start, value);
+      default:
+        return start.add(Duration(days: value));
+    }
+  }
+
+  DateTime _addScheduleStep(DateTime date, String schedule) {
+    switch (schedule) {
+      case 'Weekly':
+        return date.add(const Duration(days: 7));
+      case 'Monthly':
+        return _addMonths(date, 1);
+      default:
+        return date.add(const Duration(days: 1));
+    }
+  }
+
+  DateTime _addMonths(DateTime date, int months) {
+    final int targetMonth = date.month - 1 + months;
+    final int year = date.year + targetMonth ~/ 12;
+    final int month = targetMonth % 12 + 1;
+    final int day = date.day;
+    final int lastDay = DateTime(year, month + 1, 0).day;
+    final int clampedDay = day > lastDay ? lastDay : day;
+    return DateTime(year, month, clampedDay);
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }
