@@ -33,29 +33,40 @@ class FloatingNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: _barColor,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 12 + bottomInset),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: _barColor,
+            borderRadius: BorderRadius.circular(64),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: List.generate(items.length, (i) {
+                return _NavItemTile(
+                  item: items[i],
+                  active: i == currentIndex,
+                  activeColor: const Color(0xFF315660),
+                  iconColor: (i == currentIndex)
+                      ? Colors.white
+                      : const Color(0xFF315660),
+                  onTap: () => onTap(i),
+                );
+              }),
+            ),
+          ),
         ),
-        border: Border(
-          top: BorderSide(color: Colors.black12, width: 1),
-        ),
-      ),
-      padding: EdgeInsets.fromLTRB(8, 16, 8, 8 + bottomInset),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: List.generate(items.length, (i) {
-          return _NavItemTile(
-            item: items[i],
-            active: i == currentIndex,
-            activeColor: Color(0xFF315660), // _activeColor, --- IGNORE ---
-            iconColor: (i == currentIndex) ?  Colors.white : Color(0xFF315660), // _iconColor, --- IGNORE ---
-            onTap: () => onTap(i),
-          );
-        }),
       ),
     );
   }
