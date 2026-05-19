@@ -459,6 +459,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
           doseUnit: _doseUnit,
           beforeMeal: _consumeWhen == 'Before Meal',
           afterMeal: _consumeWhen == 'After Meal',
+          doneAt: null,
         ),
       );
       date = _addScheduleStep(date, _schedule);

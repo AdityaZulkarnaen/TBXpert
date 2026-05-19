@@ -34,6 +34,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
       doseUnit: 'Tablet',
       beforeMeal: false,
       afterMeal: true,
+      doneAt: null,
     ),
   ];
 
@@ -68,12 +69,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (dailyReminders.isNotEmpty) ...[
-                  _buildMainReminderCard(dailyReminders.first),
-                  const SizedBox(height: 14),
-                ],
-                for (int i = 1; i < dailyReminders.length; i++) ...[
-                  _buildReminderTile(dailyReminders[i]),
+                for (int i = 0; i < dailyReminders.length; i++) ...[
+                  _buildReminderCard(dailyReminders[i]),
                   const SizedBox(height: 12),
                 ],
               ],
@@ -329,7 +326,9 @@ class _MedicineScreenState extends State<MedicineScreen> {
     );
   }
 
-  Widget _buildMainReminderCard(MedicineReminder reminder) {
+  Widget _buildReminderCard(MedicineReminder reminder) {
+    final bool isDone = reminder.doneAt != null;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
@@ -346,39 +345,46 @@ class _MedicineScreenState extends State<MedicineScreen> {
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: Color( 0xFF09637E).withValues(alpha: 0.1),
+                  color: const Color(0xFF09637E).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.medication_rounded, color: Color( 0xFF09637E)),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                reminder.time,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Color( 0xFF09637E),
-                ),
+                child: const Icon(Icons.medication_rounded, color: _primary),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      reminder.name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: _textDark,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          reminder.time,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: _primary,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            reminder.name,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: _textDark,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       '${reminder.doseLabel} - ${reminder.consumeLabel}',
                       style: const TextStyle(fontSize: 11, color: _textMuted),
@@ -386,110 +392,49 @@ class _MedicineScreenState extends State<MedicineScreen> {
                   ],
                 ),
               ),
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: Color( 0xFF09637E),
-                  borderRadius: BorderRadius.circular(6),
+              GestureDetector(
+                onTap: () => _confirmConsume(reminder),
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: isDone ? _primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                    border: isDone ? null : Border.all(color: Colors.black26),
+                  ),
+                  child: isDone
+                      ? const Icon(Icons.check, size: 16, color: Colors.white)
+                      : const SizedBox.shrink(),
                 ),
-                child: const Icon(Icons.check, size: 16, color: Colors.white),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: Color( 0xFF09637E),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.check, color: Colors.white, size: 16),
-                SizedBox(width: 8),
-                Text(
-                  'Mark as done in 08:47',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+          if (isDone) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: _primary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.check, color: Colors.white, size: 16),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Marked as done at ${reminder.doneAt}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReminderTile(MedicineReminder reminder) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: const Color(0xFF09637E).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.medication_rounded, color: _primary),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            reminder.time,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: _primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  reminder.name,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _textDark,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${reminder.doseLabel} - ${reminder.consumeLabel}',
-                  style: const TextStyle(fontSize: 11, color: _textMuted),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.black26),
-            ),
-            child: const SizedBox.shrink(),
-          ),
+          ],
         ],
       ),
     );
@@ -528,6 +473,45 @@ class _MedicineScreenState extends State<MedicineScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmConsume(MedicineReminder reminder) async {
+    if (reminder.doneAt != null) return;
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Confirm medication'),
+          content: Text(
+            'Have you already taken ${reminder.name} at ${reminder.time}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Not yet'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Yes, I did'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+    final String doneAt = _formatTime(TimeOfDay.now());
+    final int index = _reminders.indexOf(reminder);
+    if (index == -1) return;
+
+    setState(() {
+      _reminders[index] = reminder.copyWith(doneAt: doneAt);
+    });
+  }
+
+  String _formatTime(TimeOfDay time) {
+    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
 
   bool _isSameDay(DateTime a, DateTime b) {
