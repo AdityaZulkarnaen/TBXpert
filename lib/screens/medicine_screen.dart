@@ -17,8 +17,17 @@ class MedicineScreen extends StatefulWidget {
 }
 
 class _MedicineScreenState extends State<MedicineScreen> {
+  static final DateTime _baseDate = DateTime(2026, 5, 10);
+  static final List<DateTime> _weekDates = List.generate(
+    7,
+    (i) => DateTime(_baseDate.year, _baseDate.month, _baseDate.day + i),
+  );
+
+  DateTime _selectedDate = DateTime(2026, 5, 12);
+
   final List<MedicineReminder> _reminders = [
-    const MedicineReminder(
+    MedicineReminder(
+      date: DateTime(2026, 5, 12),
       time: '08:00',
       name: 'Paracetamol',
       dose: '1',
@@ -31,6 +40,9 @@ class _MedicineScreenState extends State<MedicineScreen> {
   @override
   Widget build(BuildContext context) {
     final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
+    final List<MedicineReminder> dailyReminders = _reminders
+      .where((reminder) => _isSameDay(reminder.date, _selectedDate))
+      .toList();
 
     return SafeArea(
       bottom: false,
@@ -56,12 +68,12 @@ class _MedicineScreenState extends State<MedicineScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (_reminders.isNotEmpty) ...[
-                  _buildMainReminderCard(_reminders.first),
+                if (dailyReminders.isNotEmpty) ...[
+                  _buildMainReminderCard(dailyReminders.first),
                   const SizedBox(height: 14),
                 ],
-                for (int i = 1; i < _reminders.length; i++) ...[
-                  _buildReminderTile(_reminders[i]),
+                for (int i = 1; i < dailyReminders.length; i++) ...[
+                  _buildReminderTile(dailyReminders[i]),
                   const SizedBox(height: 12),
                 ],
               ],
@@ -79,7 +91,9 @@ class _MedicineScreenState extends State<MedicineScreen> {
 
   Future<void> _openAddReminder() async {
     final MedicineReminder? reminder = await Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const AddReminderScreen()),
+      MaterialPageRoute(
+        builder: (context) => AddReminderScreen(selectedDate: _selectedDate),
+      ),
     );
     if (reminder == null) return;
     setState(() => _reminders.add(reminder));
@@ -296,15 +310,16 @@ class _MedicineScreenState extends State<MedicineScreen> {
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    _DayPill(label: 'Mon', day: '10'),
-                    _DayPill(label: 'Tue', day: '11'),
-                    _DayPill(label: 'Wed', day: '12', selected: true),
-                    _DayPill(label: 'Thu', day: '13'),
-                    _DayPill(label: 'Fri', day: '14'),
-                    _DayPill(label: 'Sat', day: '15'),
-                    _DayPill(label: 'Sun', day: '16'),
-                  ],
+                  children: List.generate(_weekDates.length, (index) {
+                    final DateTime date = _weekDates[index];
+                    final bool selected = _isSameDay(date, _selectedDate);
+                    return _DayPill(
+                      label: _weekDayLabel(date.weekday),
+                      day: date.day.toString().padLeft(2, '0'),
+                      selected: selected,
+                      onTap: () => setState(() => _selectedDate = date),
+                    );
+                  }),
                 ),
               ],
             ),
@@ -514,44 +529,76 @@ class _MedicineScreenState extends State<MedicineScreen> {
       ),
     );
   }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  String _weekDayLabel(int weekday) {
+    switch (weekday) {
+      case DateTime.monday:
+        return 'Mon';
+      case DateTime.tuesday:
+        return 'Tue';
+      case DateTime.wednesday:
+        return 'Wed';
+      case DateTime.thursday:
+        return 'Thu';
+      case DateTime.friday:
+        return 'Fri';
+      case DateTime.saturday:
+        return 'Sat';
+      default:
+        return 'Sun';
+    }
+  }
 }
 
 class _DayPill extends StatelessWidget {
   final String label;
   final String day;
   final bool selected;
+  final VoidCallback onTap;
 
-  const _DayPill({required this.label, required this.day, this.selected = false});
+  const _DayPill({
+    required this.label,
+    required this.day,
+    required this.onTap,
+    this.selected = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final Color background = selected ? Colors.white : Colors.transparent;
     final Color textColor = selected ? _primary : Colors.white;
 
-    return Container(
-      width: 38,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(20),
-        border: selected ? null : Border.all(color: Colors.white24),
-      ),
-      child: Column(
-        children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 10, color: textColor.withValues(alpha: 0.85)),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            day,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: textColor,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 38,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(20),
+          border: selected ? null : Border.all(color: Colors.white24),
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: TextStyle(fontSize: 10, color: textColor.withValues(alpha: 0.85)),
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              day,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: textColor,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

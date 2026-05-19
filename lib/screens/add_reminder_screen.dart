@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/medicine_reminder.dart';
 
 class AddReminderScreen extends StatefulWidget {
-  const AddReminderScreen({super.key});
+  final DateTime selectedDate;
+
+  const AddReminderScreen({super.key, required this.selectedDate});
 
   @override
   State<AddReminderScreen> createState() => _AddReminderScreenState();
@@ -442,6 +444,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
         : _doseController.text.trim();
 
     final reminder = MedicineReminder(
+      date: widget.selectedDate,
       time: _formatTime(_time),
       name: name,
       dose: dose,
