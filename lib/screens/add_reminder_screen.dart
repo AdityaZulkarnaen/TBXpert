@@ -96,7 +96,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                         ),
                       ],
                     ),
-                    SizedBox(height: _s(14)),
+                    SizedBox(height: _s(8)),
                     _buildInputLabel('Consume when?'),
                     Row(
                       children: [
@@ -105,7 +105,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                         _buildConsumeOption('After Meal'),
                       ],
                     ),
-                    SizedBox(height: _s(14)),
+                    SizedBox(height: _s(8)),
                     _buildInputLabel('How many times a day?'),
                     Row(
                       children: [

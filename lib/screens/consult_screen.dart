@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Mock doctor-chat screen. Pre-seeded with a short conversation; tapping
 /// the send button appends a new user-side bubble to the bottom of the list.
@@ -18,6 +19,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
   );
   static const Color _accent = Color(0xFF09637E);
   static const Color _doctorTextColor = Color(0xFF1A434E);
+  static const double _uiScale = 1.15;
 
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
@@ -91,34 +93,43 @@ class _ConsultScreenState extends State<ConsultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        _buildChatHeader(),
-        Expanded(
-          child: ListView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            itemCount: _messages.length,
-            itemBuilder: (context, i) => _ChatBubble(
-              message: _messages[i],
-              userGradient: _primaryGradient,
-              doctorTextColor: _doctorTextColor,
-              accentColor: _accent,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Column(
+        children: [
+          _buildChatHeader(),
+          Expanded(
+            child: ListView.builder(
+              controller: _scroll,
+              padding: EdgeInsets.fromLTRB(_s(16), _s(12), _s(16), _s(16)),
+              itemCount: _messages.length,
+              itemBuilder: (context, i) => _ChatBubble(
+                message: _messages[i],
+                userGradient: _primaryGradient,
+                doctorTextColor: _doctorTextColor,
+                accentColor: _accent,
+                scale: _uiScale,
+              ),
             ),
           ),
-        ),
-        _ChatInput(
-          controller: _input,
-          accentColor: _accent,
-          onSend: _handleSend,
-        ),
-      ],
+          _ChatInput(
+            controller: _input,
+            accentColor: _accent,
+            onSend: _handleSend,
+            scale: _uiScale,
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildChatHeader() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 42, 16, 12),
+      padding: EdgeInsets.fromLTRB(_s(16), _s(42), _s(16), _s(12)),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
@@ -128,8 +139,8 @@ class _ConsultScreenState extends State<ConsultScreen> {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: _s(44),
+            height: _s(44),
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
@@ -138,26 +149,26 @@ class _ConsultScreenState extends State<ConsultScreen> {
                 end: Alignment.bottomRight,
               ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.auto_awesome_rounded,
               color: Colors.white,
-              size: 24,
+              size: _s(24),
             ),
           ),
-          const SizedBox(width: 12),
-          const Expanded(
+          SizedBox(width: _s(12)),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'TBXpert AI',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: _s(16),
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0E2E36),
                   ),
                 ),
-                SizedBox(height: 2),
+                SizedBox(height: _s(2)),
                 // Text(
                 //   'Online',
                 //   style: TextStyle(fontSize: 12, color: Color(0xFF6C7E84)),
@@ -177,6 +188,8 @@ class _ConsultScreenState extends State<ConsultScreen> {
       ),
     );
   }
+
+  double _s(double value) => value * _uiScale;
 }
 
 class _ChatMessage {
@@ -191,12 +204,14 @@ class _ChatBubble extends StatelessWidget {
   final Gradient userGradient;
   final Color doctorTextColor;
   final Color accentColor;
+  final double scale;
 
   const _ChatBubble({
     required this.message,
     required this.userGradient,
     required this.doctorTextColor,
     required this.accentColor,
+    required this.scale,
   });
 
   @override
@@ -207,15 +222,15 @@ class _ChatBubble extends StatelessWidget {
     final bubble = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: EdgeInsets.symmetric(horizontal: _s(14), vertical: _s(10)),
         decoration: BoxDecoration(
           color: isUser ? null : Colors.white,
           gradient: isUser ? userGradient : null,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+            topLeft: Radius.circular(_s(16)),
+            topRight: Radius.circular(_s(16)),
+            bottomLeft: Radius.circular(_s(isUser ? 16 : 4)),
+            bottomRight: Radius.circular(_s(isUser ? 4 : 16)),
           ),
           border: isUser ? null : Border.all(color: Colors.black12),
         ),
@@ -223,7 +238,7 @@ class _ChatBubble extends StatelessWidget {
           message.text,
           style: TextStyle(
             color: isUser ? Colors.white : doctorTextColor,
-            fontSize: 14,
+            fontSize: _s(14),
             height: 1.35,
           ),
         ),
@@ -231,7 +246,7 @@ class _ChatBubble extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.symmetric(vertical: _s(4)),
       child: Row(
         mainAxisAlignment:
             isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -239,32 +254,36 @@ class _ChatBubble extends StatelessWidget {
         children: [
           if (!isUser) ...[
             CircleAvatar(
-              radius: 14,
+              radius: _s(14),
               backgroundColor: const Color(0xFFD7E5E9),
               child: Icon(
                 Icons.medical_services_rounded,
-                size: 14,
+                size: _s(14),
                 color: accentColor,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: _s(8)),
           ],
           Flexible(child: bubble),
         ],
       ),
     );
   }
+
+  double _s(double value) => value * scale;
 }
 
 class _ChatInput extends StatelessWidget {
   final TextEditingController controller;
   final Color accentColor;
   final VoidCallback onSend;
+  final double scale;
 
   const _ChatInput({
     required this.controller,
     required this.accentColor,
     required this.onSend,
+    required this.scale,
   });
 
   @override
@@ -275,12 +294,12 @@ class _ChatInput extends StatelessWidget {
     return AnimatedPadding(
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + bottomInset),
+      padding: EdgeInsets.fromLTRB(_s(16), _s(8), _s(16), _s(12) + bottomInset),
       child: Material(
         color: Colors.white,
         elevation: 4,
         shadowColor: Colors.black26,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(_s(28)),
         clipBehavior: Clip.antiAlias,
         child: TextField(
           controller: controller,
@@ -290,17 +309,27 @@ class _ChatInput extends StatelessWidget {
           onSubmitted: (_) => onSend(),
           decoration: InputDecoration(
             hintText: 'Tulis pesan...',
-            hintStyle: TextStyle(color: Colors.grey.shade500),
+            hintStyle: TextStyle(
+              color: Colors.grey.shade500,
+              fontSize: _s(14),
+            ),
             border: InputBorder.none,
-            contentPadding: const EdgeInsets.fromLTRB(20, 14, 4, 14),
+            contentPadding: EdgeInsets.fromLTRB(_s(20), _s(14), _s(4), _s(14)),
             suffixIcon: IconButton(
               tooltip: 'Kirim',
-              icon: Icon(Icons.send_rounded, color: accentColor),
+              icon: Icon(
+                Icons.send_rounded,
+                color: accentColor,
+                size: _s(22),
+              ),
               onPressed: onSend,
             ),
           ),
+          style: TextStyle(fontSize: _s(14)),
         ),
       ),
     );
   }
+
+  double _s(double value) => value * scale;
 }
