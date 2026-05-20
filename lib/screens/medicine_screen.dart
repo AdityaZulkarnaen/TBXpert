@@ -22,6 +22,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
     7,
     (i) => DateTime(_baseDate.year, _baseDate.month, _baseDate.day + i),
   );
+  static const double _uiScale = 1.15;
 
   DateTime _selectedDate = DateTime(2026, 5, 12);
 
@@ -50,35 +51,35 @@ class _MedicineScreenState extends State<MedicineScreen> {
       child: Stack(
         children: [
           SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
+            padding: EdgeInsets.fromLTRB(_s(20), _s(12), _s(20), _s(140)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildProfileCard(),
-                const SizedBox(height: 18),
+                SizedBox(height: _s(18)),
                 _buildWelcome(),
-                const SizedBox(height: 16),
+                SizedBox(height: _s(16)),
                 _buildProgressCard(),
-                const SizedBox(height: 18),
-                const Text(
+                SizedBox(height: _s(18)),
+                Text(
                   "Today's reminder",
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: _s(18),
                     fontWeight: FontWeight.w600,
                     color: _textDark,
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: _s(12)),
                 for (int i = 0; i < dailyReminders.length; i++) ...[
                   _buildReminderCard(dailyReminders[i]),
-                  const SizedBox(height: 12),
+                  SizedBox(height: _s(12)),
                 ],
               ],
             ),
           ),
           Positioned(
-            right: 20,
-            bottom: 84 + bottomInset,
+            right: _s(20),
+            bottom: _s(84) + bottomInset,
             child: _buildAddReminderButton(),
           ),
         ],
@@ -98,60 +99,64 @@ class _MedicineScreenState extends State<MedicineScreen> {
 
   Widget _buildProfileCard() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: _s(16), vertical: _s(12)),
       decoration: BoxDecoration(
         color: _surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(_s(24)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
+            blurRadius: _s(12),
+            offset: Offset(0, _s(6)),
           ),
         ],
       ),
       child: Row(
         children: [
-          const CircleAvatar(
-            radius: 22,
+          CircleAvatar(
+            radius: _s(22),
             backgroundImage: NetworkImage(
               'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop',
             ),
           ),
-          const SizedBox(width: 12),
-          const Expanded(
+          SizedBox(width: _s(12)),
+          Expanded(
             child: Text(
               'Anna Maulana',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: _s(16),
                 fontWeight: FontWeight.w700,
                 color: _textDark,
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          const Icon(Icons.notifications_none_rounded, color: _textDark),
+          SizedBox(width: _s(12)),
+          Icon(Icons.notifications_none_rounded, color: _textDark, size: _s(24)),
         ],
       ),
     );
   }
 
   Widget _buildWelcome() {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Welcome, Anna.',
           style: TextStyle(
-            fontSize: 20,
+            fontSize: _s(20),
             fontWeight: FontWeight.w600,
             color: Colors.black,
           ),
         ),
-        SizedBox(height: 4),
+        SizedBox(height: _s(4)),
         Text(
           "Let's start your health journey here.",
-          style: TextStyle(fontSize: 16, color: Colors.black, fontWeight: FontWeight.w400),
+          style: TextStyle(
+            fontSize: _s(16),
+            color: Colors.black,
+            fontWeight: FontWeight.w400,
+          ),
         ),
       ],
     );
@@ -165,33 +170,37 @@ class _MedicineScreenState extends State<MedicineScreen> {
           end: Alignment.bottomRight,
           colors: [Color(0xFF09637E), Color(0xFF088395)],
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(_s(18)),
       ),
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            padding: EdgeInsets.fromLTRB(_s(16), _s(16), _s(16), _s(12)),
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  width: 100,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  width: _s(100),
+                  padding: EdgeInsets.symmetric(vertical: _s(10)),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(_s(14)),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(Icons.local_fire_department, color: Color(0xFFF4B73F), size: 48),
-                      SizedBox(height: 0),
+                    children: [
+                      Icon(
+                        Icons.local_fire_department,
+                        color: Color(0xFFF4B73F),
+                        size: _s(48),
+                      ),
+                      SizedBox(height: _s(0)),
                       Text(
                         '7 weeks',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: _s(14),
                           fontWeight: FontWeight.w600,
                           color: Colors.black,
                         ),
@@ -200,7 +209,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
                         'Steps streak',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: _s(10),
                           fontWeight: FontWeight.w400,
                           color: Color(0xFF434652),
                         ),
@@ -208,39 +217,39 @@ class _MedicineScreenState extends State<MedicineScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: _s(14)),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
-                        children: const [
+                        children: [
                           Text(
                             '24',
                             style: TextStyle(
-                              fontSize: 24,
+                              fontSize: _s(24),
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
                             ),
                           ),
-                          SizedBox(width: 4),
+                          SizedBox(width: _s(4)),
                           Text(
                             '/ 180',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: _s(16),
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: _s(8)),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(_s(8)),
                         child: LinearProgressIndicator(
                           value: 24 / 180,
-                          minHeight: 18,
+                          minHeight: _s(18),
                           backgroundColor: Colors.white.withValues(alpha: 0.35),
                           valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                         ),
@@ -250,40 +259,40 @@ class _MedicineScreenState extends State<MedicineScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   "You're on the right track",
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: _s(12),
                                     fontWeight: FontWeight.w600,
                                     color: Colors.white,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                SizedBox(height: _s(4)),
                                 Text(
                                   'Complete all medicine steps to help you',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: _s(11),
                                     color: Colors.white70,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: _s(8)),
                           Container(
-                            width: 28,
-                            height: 28,
+                            width: _s(28),
+                            height: _s(28),
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.chevron_right_rounded,
                               color: Colors.white,
-                              size: 18,
+                              size: _s(18),
                             ),
                           ),
                         ],
@@ -296,15 +305,15 @@ class _MedicineScreenState extends State<MedicineScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+            padding: EdgeInsets.fromLTRB(_s(16), _s(4), _s(16), _s(14)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'May 2026',
-                  style: TextStyle(fontSize: 12, color: Colors.white70),
+                  style: TextStyle(fontSize: _s(12), color: Colors.white70),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: _s(10)),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: List.generate(_weekDates.length, (index) {
@@ -314,6 +323,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
                       label: _weekDayLabel(date.weekday),
                       day: date.day.toString().padLeft(2, '0'),
                       selected: selected,
+                      scale: _uiScale,
                       onTap: () => setState(() => _selectedDate = date),
                     );
                   }),
@@ -330,15 +340,15 @@ class _MedicineScreenState extends State<MedicineScreen> {
     final bool isDone = reminder.doneAt != null;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: EdgeInsets.fromLTRB(_s(14), _s(12), _s(14), _s(12)),
       decoration: BoxDecoration(
         color: _surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(_s(18)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 6),
+            blurRadius: _s(10),
+            offset: Offset(0, _s(6)),
           ),
         ],
       ),
@@ -348,15 +358,19 @@ class _MedicineScreenState extends State<MedicineScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: _s(36),
+                height: _s(36),
                 decoration: BoxDecoration(
                   color: const Color(0xFF09637E).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(_s(10)),
                 ),
-                child: const Icon(Icons.medication_rounded, color: _primary),
+                child: Icon(
+                  Icons.medication_rounded,
+                  color: _primary,
+                  size: _s(20),
+                ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: _s(12)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,18 +379,18 @@ class _MedicineScreenState extends State<MedicineScreen> {
                       children: [
                         Text(
                           reminder.time,
-                          style: const TextStyle(
-                            fontSize: 16,
+                          style: TextStyle(
+                            fontSize: _s(16),
                             fontWeight: FontWeight.w700,
                             color: _primary,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: _s(10)),
                         Expanded(
                           child: Text(
                             reminder.name,
-                            style: const TextStyle(
-                              fontSize: 14,
+                            style: TextStyle(
+                              fontSize: _s(14),
                               fontWeight: FontWeight.w600,
                               color: _textDark,
                             ),
@@ -384,10 +398,10 @@ class _MedicineScreenState extends State<MedicineScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: _s(4)),
                     Text(
                       '${reminder.doseLabel} - ${reminder.consumeLabel}',
-                      style: const TextStyle(fontSize: 11, color: _textMuted),
+                      style: TextStyle(fontSize: _s(11), color: _textMuted),
                     ),
                   ],
                 ),
@@ -395,38 +409,38 @@ class _MedicineScreenState extends State<MedicineScreen> {
               GestureDetector(
                 onTap: () => _confirmConsume(reminder),
                 child: Container(
-                  width: 22,
-                  height: 22,
+                  width: _s(22),
+                  height: _s(22),
                   decoration: BoxDecoration(
                     color: isDone ? _primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(_s(6)),
                     border: isDone ? null : Border.all(color: Colors.black26),
                   ),
                   child: isDone
-                      ? const Icon(Icons.check, size: 16, color: Colors.white)
+                      ? Icon(Icons.check, size: _s(16), color: Colors.white)
                       : const SizedBox.shrink(),
                 ),
               ),
             ],
           ),
           if (isDone) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: _s(10)),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: EdgeInsets.symmetric(vertical: _s(10)),
               decoration: BoxDecoration(
                 color: _primary,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(_s(12)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.check, color: Colors.white, size: 16),
-                  const SizedBox(width: 8),
+                  Icon(Icons.check, color: Colors.white, size: _s(16)),
+                  SizedBox(width: _s(8)),
                   Text(
                     'Marked as done at ${reminder.doneAt}',
-                    style: const TextStyle(
-                      fontSize: 12,
+                    style: TextStyle(
+                      fontSize: _s(12),
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
                     ),
@@ -444,27 +458,27 @@ class _MedicineScreenState extends State<MedicineScreen> {
     return GestureDetector(
       onTap: _openAddReminder,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: _s(22), vertical: _s(14)),
         decoration: BoxDecoration(
           color: _primary,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(_s(28)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
+              blurRadius: _s(16),
+              offset: Offset(0, _s(8)),
             ),
           ],
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add, color: Colors.white),
-            SizedBox(width: 10),
+            Icon(Icons.add, color: Colors.white, size: _s(20)),
+            SizedBox(width: _s(10)),
             Text(
               'Add Reminder',
               style: TextStyle(
-                fontSize: 14,
+                fontSize: _s(14),
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
               ),
@@ -510,6 +524,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
     });
   }
 
+  double _s(double value) => value * _uiScale;
+
   String _formatTime(TimeOfDay time) {
     return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
@@ -543,11 +559,13 @@ class _DayPill extends StatelessWidget {
   final String day;
   final bool selected;
   final VoidCallback onTap;
+  final double scale;
 
   const _DayPill({
     required this.label,
     required this.day,
     required this.onTap,
+    required this.scale,
     this.selected = false,
   });
 
@@ -559,24 +577,27 @@ class _DayPill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 38,
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        width: _s(38),
+        padding: EdgeInsets.symmetric(vertical: _s(8)),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(_s(20)),
           border: selected ? null : Border.all(color: Colors.white24),
         ),
         child: Column(
           children: [
             Text(
               label,
-              style: TextStyle(fontSize: 10, color: textColor.withValues(alpha: 0.85)),
+              style: TextStyle(
+                fontSize: _s(10),
+                color: textColor.withValues(alpha: 0.85),
+              ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: _s(4)),
             Text(
               day,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: _s(12),
                 fontWeight: FontWeight.w700,
                 color: textColor,
               ),
@@ -586,4 +607,6 @@ class _DayPill extends StatelessWidget {
       ),
     );
   }
+
+  double _s(double value) => value * scale;
 }
