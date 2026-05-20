@@ -26,8 +26,12 @@ class FloatingNavBar extends StatelessWidget {
 
   // Visual tokens — kept here so the look stays consistent.
   static const Color _barColor = Colors.white;
-  static const Color _activeColor = Color(0xFF315660); // Colors.deepPurpleAccent; --- IGNORE ---
-  static const Color _iconColor = Colors.white;
+  static const LinearGradient _primaryGradient = LinearGradient(
+    colors: [Color(0xFF09637E), Color(0xFF088395)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+  static const Color _inactiveIconColor = Color(0xFF09637E);
 
   @override
   Widget build(BuildContext context) {
@@ -57,10 +61,8 @@ class FloatingNavBar extends StatelessWidget {
                 return _NavItemTile(
                   item: items[i],
                   active: i == currentIndex,
-                  activeColor: const Color(0xFF315660),
-                  iconColor: (i == currentIndex)
-                      ? Colors.white
-                      : const Color(0xFF315660),
+                  activeGradient: _primaryGradient,
+                  iconColor: (i == currentIndex) ? Colors.white : _inactiveIconColor,
                   onTap: () => onTap(i),
                 );
               }),
@@ -75,14 +77,14 @@ class FloatingNavBar extends StatelessWidget {
 class _NavItemTile extends StatelessWidget {
   final NavBarItem item;
   final bool active;
-  final Color activeColor;
+  final Gradient activeGradient;
   final Color iconColor;
   final VoidCallback onTap;
 
   const _NavItemTile({
     required this.item,
     required this.active,
-    required this.activeColor,
+    required this.activeGradient,
     required this.iconColor,
     required this.onTap,
   });
@@ -97,7 +99,8 @@ class _NavItemTile extends StatelessWidget {
         curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: active ? activeColor : Colors.transparent,
+          color: active ? null : Colors.transparent,
+          gradient: active ? activeGradient : null,
           borderRadius: BorderRadius.circular(28),
         ),
         child: Row(

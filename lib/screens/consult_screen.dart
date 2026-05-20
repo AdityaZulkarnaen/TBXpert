@@ -11,9 +11,13 @@ class ConsultScreen extends StatefulWidget {
 
 class _ConsultScreenState extends State<ConsultScreen> {
   // Palette aligned with the rest of the app.
-  static const Color _userBubble = Color(0xFF315660);
-  static const Color _accent = Color(0xFF1a434e);
-  static const Color _doctorTextColor = Color(0xFF1a434e);
+  static const LinearGradient _primaryGradient = LinearGradient(
+    colors: [Color(0xFF09637E), Color(0xFF088395)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+  static const Color _accent = Color(0xFF09637E);
+  static const Color _doctorTextColor = Color(0xFF1A434E);
 
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
@@ -96,7 +100,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
             itemCount: _messages.length,
             itemBuilder: (context, i) => _ChatBubble(
               message: _messages[i],
-              userColor: _userBubble,
+              userGradient: _primaryGradient,
               doctorTextColor: _doctorTextColor,
               accentColor: _accent,
             ),
@@ -121,13 +125,13 @@ class _ChatMessage {
 
 class _ChatBubble extends StatelessWidget {
   final _ChatMessage message;
-  final Color userColor;
+  final Gradient userGradient;
   final Color doctorTextColor;
   final Color accentColor;
 
   const _ChatBubble({
     required this.message,
-    required this.userColor,
+    required this.userGradient,
     required this.doctorTextColor,
     required this.accentColor,
   });
@@ -142,7 +146,8 @@ class _ChatBubble extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: isUser ? userColor : Colors.white,
+          color: isUser ? null : Colors.white,
+          gradient: isUser ? userGradient : null,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
