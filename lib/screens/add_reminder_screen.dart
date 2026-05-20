@@ -30,6 +30,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   static const Color _background = Color(0xFFEBF4F6);
   static const Color _textDark = Color(0xFF0E2E36);
   static const Color _textMuted = Color(0xFF7C8A92);
+  static const double _uiScale = 1.15;
+  static const double _wheelScale = 1.25;
 
   @override
   void dispose() {
@@ -47,152 +49,174 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     return Scaffold(
       backgroundColor: _background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(_s(20), _s(12), _s(20), _s(120)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildScheduleChip('Everyday'),
+                        _buildScheduleChip('Weekly'),
+                        _buildScheduleChip('Monthly'),
+                      ],
+                    ),
+                    SizedBox(height: _s(18)),
+                    _buildTimeSelector(),
+                    SizedBox(height: _s(20)),
+                    _buildInputLabel('Medicine name'),
+                    _buildTextField(controller: _nameController, hintText: 'Paracetamol'),
+                    SizedBox(height: _s(14)),
+                    _buildInputLabel('Dose'),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _doseController,
+                            hintText: '1',
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                        SizedBox(width: _s(12)),
+                        SizedBox(
+                          width: _s(120),
+                          child: _buildDropdown(
+                            value: _doseUnit,
+                            items: const ['Tablet', 'Capsule', 'ml'],
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() => _doseUnit = value);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: _s(14)),
+                    _buildInputLabel('Consume when?'),
+                    Row(
+                      children: [
+                        _buildConsumeOption('Before Meal'),
+                        SizedBox(width: _s(12)),
+                        _buildConsumeOption('After Meal'),
+                      ],
+                    ),
+                    SizedBox(height: _s(14)),
+                    _buildInputLabel('How many times a day?'),
+                    Row(
+                      children: [
+                        _buildRadioOption('1 times', 1),
+                        SizedBox(width: _s(12)),
+                        _buildRadioOption('2 times', 2),
+                        SizedBox(width: _s(12)),
+                        _buildRadioOption('3 times', 3),
+                      ],
+                    ),
+                    SizedBox(height: _s(14)),
+                    _buildInputLabel('How long?'),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _durationController,
+                            hintText: '5',
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                        SizedBox(width: _s(12)),
+                        SizedBox(
+                          width: _s(120),
+                          child: _buildDropdown(
+                            value: _durationUnit,
+                            items: const ['Day', 'Week', 'Month'],
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() => _durationUnit = value);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: _s(22)),
+                    GestureDetector(
+                      onTap: _saveReminder,
+                      child: Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.symmetric(vertical: _s(14)),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                        colors: [Color(0xFF09637E), Color(0xFF088395)],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
                       ),
-                      child: const Icon(Icons.chevron_left, color: _textDark),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'Add reminder',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF09637E),
+                          borderRadius: BorderRadius.circular(_s(28)),
+                        ),
+                        child: Text(
+                          'Save reminder',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: _s(18),
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 52),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildScheduleChip('Everyday'),
-                  _buildScheduleChip('Weekly'),
-                  _buildScheduleChip('Monthly'),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _buildTimeSelector(),
-              const SizedBox(height: 20),
-              _buildInputLabel('Medicine name'),
-              _buildTextField(controller: _nameController, hintText: 'Paracetamol'),
-              const SizedBox(height: 14),
-              _buildInputLabel('Dose'),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildTextField(
-                      controller: _doseController,
-                      hintText: '1',
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 120,
-                    child: _buildDropdown(
-                      value: _doseUnit,
-                      items: const ['Tablet', 'Capsule', 'ml'],
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() => _doseUnit = value);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _buildInputLabel('Consume when?'),
-              Row(
-                children: [
-                  _buildConsumeOption('Before Meal'),
-                  const SizedBox(width: 12),
-                  _buildConsumeOption('After Meal'),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _buildInputLabel('How many times a day?'),
-              Row(
-                children: [
-                  _buildRadioOption('1 times', 1),
-                  const SizedBox(width: 12),
-                  _buildRadioOption('2 times', 2),
-                  const SizedBox(width: 12),
-                  _buildRadioOption('3 times', 3),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _buildInputLabel('How long?'),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildTextField(
-                      controller: _durationController,
-                      hintText: '5',
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 120,
-                    child: _buildDropdown(
-                      value: _durationUnit,
-                      items: const ['Day', 'Week', 'Month'],
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() => _durationUnit = value);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              GestureDetector(
-                onTap: _saveReminder,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                  colors: [Color(0xFF09637E), Color(0xFF088395)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: const Text(
-                    'Save reminder',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      padding: EdgeInsets.fromLTRB(_s(20), _s(12), _s(20), _s(12)),
+      decoration: const BoxDecoration(
+        color: _background,
+        border: Border(
+          bottom: BorderSide(color: Color(0x1A0E2E36)),
+        ),
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.of(context).pop(),
+            child: Container(
+              width: _s(40),
+              height: _s(40),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.chevron_left,
+                color: _textDark,
+                size: _s(24),
+              ),
+            ),
+          ),
+          SizedBox(width: _s(12)),
+          Expanded(
+            child: Text(
+              'Add reminder',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: _s(24),
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF09637E),
+              ),
+            ),
+          ),
+          SizedBox(width: _s(52)),
+        ],
       ),
     );
   }
@@ -202,7 +226,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     return GestureDetector(
       onTap: () => setState(() => _schedule = label),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: _s(24), vertical: _s(8)),
         decoration: BoxDecoration(
           gradient: active
               ? const LinearGradient(
@@ -213,12 +237,12 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
               : const LinearGradient(
                   colors: [Colors.white, Colors.white],
                 ),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(_s(18)),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: _s(16),
             fontWeight: FontWeight.w600,
             color: active ? Colors.white : _textDark,
           ),
@@ -228,8 +252,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   }
 
   Widget _buildTimeSelector() {
-    const double wheelHeight = 110;
-    const double itemExtent = 34;
+    final double wheelHeight = _ws(110);
+    final double itemExtent = _ws(34);
 
     final List<String> hours = List.generate(24, (i) => _format2(i));
     final List<String> minutes = List.generate(60, (i) => _format2(i));
@@ -244,15 +268,15 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
             child: Align(
               alignment: Alignment.center,
               child: Container(
-                height: itemExtent + 18,
-                margin: const EdgeInsets.symmetric(horizontal: 64),
+                height: itemExtent + _ws(18),
+                margin: EdgeInsets.symmetric(horizontal: _ws(32)),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                   colors: [Color(0xFF09637E), Color(0xFF088395)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
-                  borderRadius: BorderRadius.circular(26),
+                  borderRadius: BorderRadius.circular(_ws(26)),
                 ),
               ),
             ),
@@ -261,7 +285,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SizedBox(
-                width: 70,
+                width: _ws(70),
                 height: wheelHeight,
                 child: ListWheelScrollView.useDelegate(
                   controller: _hourController!,
@@ -277,7 +301,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                         child: Text(
                           hours[index],
                           style: TextStyle(
-                            fontSize: selected ? 22 : 16,
+                            fontSize: selected ? _ws(22) : _ws(16),
                             fontWeight: FontWeight.w700,
                             color: selected
                                 ? Colors.white
@@ -289,18 +313,18 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: _ws(12)),
               Text(
                 ':',
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: _ws(22),
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: _ws(12)),
               SizedBox(
-                width: 70,
+                width: _ws(70),
                 height: wheelHeight,
                 child: ListWheelScrollView.useDelegate(
                   controller: _minuteController!,
@@ -316,7 +340,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                         child: Text(
                           minutes[index],
                           style: TextStyle(
-                            fontSize: selected ? 22 : 16,
+                            fontSize: selected ? _ws(22) : _ws(16),
                             fontWeight: FontWeight.w700,
                             color: selected
                                 ? Colors.white
@@ -337,11 +361,11 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
 
   Widget _buildInputLabel(String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: _s(6)),
       child: Text(
         text,
-        style: const TextStyle(
-          fontSize: 12,
+        style: TextStyle(
+          fontSize: _s(12),
           fontWeight: FontWeight.w600,
           color: _textDark,
         ),
@@ -362,9 +386,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
         hintStyle: const TextStyle(color: _textMuted),
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: EdgeInsets.symmetric(horizontal: _s(14), vertical: _s(12)),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(_s(14)),
           borderSide: BorderSide.none,
         ),
       ),
@@ -378,13 +402,13 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   }) {
     return DropdownButtonFormField<String>(
       value: value,
-      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+      icon: Icon(Icons.keyboard_arrow_down_rounded, size: _s(22)),
       decoration: InputDecoration(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        contentPadding: EdgeInsets.symmetric(horizontal: _s(12), vertical: _s(12)),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(_s(14)),
           borderSide: BorderSide.none,
         ),
       ),
@@ -413,7 +437,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
             setState(() => _consumeWhen = value);
           },
         ),
-        Text(label, style: const TextStyle(fontSize: 12, color: _textDark)),
+        Text(label, style: TextStyle(fontSize: _s(12), color: _textDark)),
       ],
     );
   }
@@ -430,10 +454,14 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
             setState(() => _timesPerDay = next);
           },
         ),
-        Text(label, style: const TextStyle(fontSize: 12, color: _textDark)),
+        Text(label, style: TextStyle(fontSize: _s(12), color: _textDark)),
       ],
     );
   }
+
+  double _s(double value) => value * _uiScale;
+
+  double _ws(double value) => value * _uiScale * _wheelScale;
 
   void _saveReminder() {
     final String name = _nameController.text.trim().isEmpty
