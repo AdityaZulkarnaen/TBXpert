@@ -93,6 +93,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        _buildChatHeader(),
         Expanded(
           child: ListView.builder(
             controller: _scroll,
@@ -112,6 +113,68 @@ class _ConsultScreenState extends State<ConsultScreen> {
           onSend: _handleSend,
         ),
       ],
+    );
+  }
+
+  Widget _buildChatHeader() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 42, 16, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFE6EEF0)),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [Color(0xFF0E7C8E), Color(0xFF1FA0A5)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              color: Colors.white,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TBXpert AI',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0E2E36),
+                  ),
+                ),
+                SizedBox(height: 2),
+                // Text(
+                //   'Online',
+                //   style: TextStyle(fontSize: 12, color: Color(0xFF6C7E84)),
+                // ),
+              ],
+            ),
+          ),
+          // IconButton(
+          //   onPressed: () {},
+          //   icon: const Icon(Icons.call_rounded, color: _accent),
+          // ),
+          // IconButton(
+          //   onPressed: () {},
+          //   icon: const Icon(Icons.videocam_rounded, color: _accent),
+          // ),
+        ],
+      ),
     );
   }
 }
