@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-import 'screens/main_shell.dart';
+import 'screens/auth/welcome_screen.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -35,7 +35,7 @@ class TBXpertApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         scaffoldBackgroundColor: const Color(0xFFEBF4F6),
       ),
-      home: const MainShell(),
+      home: const WelcomeScreen(),
     );
   }
 }
