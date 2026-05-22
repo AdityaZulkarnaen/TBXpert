@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../services/google_calendar_service.dart';
+import '../models/medicine_reminder.dart';
+import '../services/reminder_store.dart';
 
 const Color _primary = Color(0xFF088395);
 const Color _primaryDark = Color(0xFF09637E);
@@ -17,39 +18,20 @@ class ScheduleScreen extends StatefulWidget {
 }
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
-  final GoogleCalendarService _calendarService = GoogleCalendarService.instance;
+  final ReminderStore _reminderStore = ReminderStore.instance;
 
   static const double _uiScale = 1.2;
 
   late DateTime _selectedDate;
-  bool _isSignedIn = false;
-  bool _isLoading = false;
-  String? _errorMessage;
-  List<_ScheduleDay> _days = const [];
 
   @override
   void initState() {
     super.initState();
     _selectedDate = _startOfDay(DateTime.now());
-    _initializeCalendar();
-  }
-
-  Future<void> _initializeCalendar() async {
-    setState(() => _isLoading = true);
-    final bool signedIn = await _calendarService.signInSilently();
-    setState(() => _isSignedIn = signedIn);
-    if (signedIn) {
-      await _loadWeekEvents();
-    }
-    if (mounted) {
-      setState(() => _isLoading = false);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final DateTime now = DateTime.now();
-    final DateTime monthAnchor = DateTime(now.year, now.month, 1);
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
@@ -68,24 +50,31 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(_s(20), _s(12), _s(20), _s(24)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildCalendarHeader(monthAnchor),
-            SizedBox(height: _s(12)),
-            _buildCalendarCard(monthAnchor),
-            SizedBox(height: _s(18)),
-            _buildMonthlyReminderHeader(),
-            SizedBox(height: _s(12)),
-            if (_isLoading) _buildLoadingCard(),
-            if (!_isLoading && !_isSignedIn) _buildConnectCard(),
-            if (!_isLoading && _isSignedIn)
-              for (final day in _days) ...[
-                _buildDayCard(day),
+        child: ValueListenableBuilder<List<MedicineReminder>>(
+          valueListenable: _reminderStore.reminders,
+          builder: (context, reminders, _) {
+            final DateTime monthAnchor =
+                DateTime(_selectedDate.year, _selectedDate.month, 1);
+            final List<_ScheduleDay> days =
+                _buildWeekDays(reminders, _selectedDate);
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildCalendarHeader(monthAnchor),
                 SizedBox(height: _s(12)),
+                _buildCalendarCard(monthAnchor, reminders),
+                SizedBox(height: _s(18)),
+                _buildMonthlyReminderHeader(),
+                SizedBox(height: _s(12)),
+                for (final day in days) ...[
+                  _buildDayCard(day),
+                  SizedBox(height: _s(12)),
+                ],
+                if (days.isEmpty) _buildEmptyCard(),
               ],
-            if (!_isLoading && _isSignedIn && _days.isEmpty) _buildEmptyCard(),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -122,10 +111,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
   }
 
-  Widget _buildCalendarCard(DateTime month) {
+  Widget _buildCalendarCard(DateTime month, List<MedicineReminder> reminders) {
     final List<String> weekLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     final List<_CalendarCell> cells = _buildMonthCells(month);
     final int selectedDay = _selectedDate.day;
+    final Map<int, List<MedicineReminder>> dayCounts =
+        _buildDayCounts(reminders, month);
 
     return Container(
       padding: EdgeInsets.fromLTRB(_s(16), _s(14), _s(16), _s(16)),
@@ -169,12 +160,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             itemCount: cells.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              mainAxisExtent: 34,
+              mainAxisExtent: 40,
             ),
             itemBuilder: (context, index) {
               final _CalendarCell cell = cells[index];
               final bool isSelected = cell.day == selectedDay;
               final bool isActive = cell.day > 0;
+                final List<MedicineReminder> dayItems =
+                  isActive ? (dayCounts[cell.day] ?? const []) : const [];
               final Color textColor = isSelected
                   ? Colors.white
                   : isActive
@@ -185,20 +178,27 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 child: GestureDetector(
                   onTap: isActive ? () => _selectDate(month, cell.day) : null,
                   child: Container(
-                    width: _s(30),
-                    height: _s(30),
+                    width: _s(34),
+                    height: _s(36),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: isSelected ? _primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(_s(10)),
                     ),
-                    child: Text(
-                      cell.day > 0 ? cell.day.toString() : '',
-                      style: TextStyle(
-                        fontSize: _s(11),
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: textColor,
-                      ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          cell.day > 0 ? cell.day.toString() : '',
+                          style: TextStyle(
+                            fontSize: _s(11),
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: textColor,
+                          ),
+                        ),
+                        SizedBox(height: _s(3)),
+                        _buildEventDots(dayItems, isSelected),
+                      ],
                     ),
                   ),
                 ),
@@ -231,104 +231,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildConnectCard() {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(_s(14)),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(_s(16)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: _s(12),
-            offset: Offset(0, _s(6)),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Connect Google Calendar',
-            style: TextStyle(
-              fontSize: _s(14),
-              fontWeight: FontWeight.w700,
-              color: _textDark,
-            ),
-          ),
-          SizedBox(height: _s(6)),
-          Text(
-            'Sign in to show your real schedule from Google Calendar.',
-            style: TextStyle(
-              fontSize: _s(11),
-              color: _textMuted,
-            ),
-          ),
-          SizedBox(height: _s(12)),
-          GestureDetector(
-            onTap: _connectCalendar,
-            child: Container(
-              padding: EdgeInsets.symmetric(vertical: _s(10)),
-              decoration: BoxDecoration(
-                color: _primary,
-                borderRadius: BorderRadius.circular(_s(12)),
-              ),
-              child: Center(
-                child: Text(
-                  'Connect Google Calendar',
-                  style: TextStyle(
-                    fontSize: _s(12),
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (_errorMessage != null) ...[
-            SizedBox(height: _s(8)),
-            Text(
-              _errorMessage!,
-              style: TextStyle(
-                fontSize: _s(10),
-                color: Colors.redAccent,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLoadingCard() {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(_s(14)),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(_s(16)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: _s(18),
-            height: _s(18),
-            child: const CircularProgressIndicator(strokeWidth: 2),
-          ),
-          SizedBox(width: _s(10)),
-          Text(
-            'Loading Google Calendar...',
-            style: TextStyle(
-              fontSize: _s(12),
-              color: _textMuted,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -526,6 +428,47 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
+  Map<int, List<MedicineReminder>> _buildDayCounts(
+    List<MedicineReminder> reminders,
+    DateTime month,
+  ) {
+    final Map<int, List<MedicineReminder>> counts = {};
+    for (final reminder in reminders) {
+      if (reminder.date.year != month.year || reminder.date.month != month.month) {
+        continue;
+      }
+      counts.putIfAbsent(reminder.date.day, () => []).add(reminder);
+    }
+    return counts;
+  }
+
+  Widget _buildEventDots(List<MedicineReminder> reminders, bool isSelected) {
+    if (reminders.isEmpty) return const SizedBox(height: 6);
+    final List<MedicineReminder> shown = reminders.take(3).toList();
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(shown.length, (index) {
+        final MedicineReminder reminder = shown[index];
+        final bool done = reminder.doneAt != null;
+        final Color fillColor = done ? _primary : _textMuted.withValues(alpha: 0.7);
+
+        return Container(
+          width: _s(4),
+          height: _s(4),
+          margin: EdgeInsets.symmetric(horizontal: _s(1.5)),
+          decoration: BoxDecoration(
+            color: fillColor,
+            border: isSelected
+                ? Border.all(color: Colors.white.withValues(alpha: 0.9), width: _s(0.6))
+                : null,
+            shape: BoxShape.circle,
+          ),
+        );
+      }),
+    );
+  }
+
   DateTime _startOfDay(DateTime date) {
     return DateTime(date.year, date.month, date.day);
   }
@@ -535,73 +478,43 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return _startOfDay(date.subtract(Duration(days: weekday)));
   }
 
-  Future<void> _connectCalendar() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-    final bool signedIn = await _calendarService.signInInteractive();
-    if (!mounted) return;
-    if (!signedIn) {
-      setState(() {
-        _isSignedIn = false;
-        _isLoading = false;
-        _errorMessage = 'Sign-in cancelled or failed.';
-      });
-      return;
-    }
-    setState(() => _isSignedIn = true);
-    await _loadWeekEvents();
-    if (mounted) setState(() => _isLoading = false);
-  }
-
   Future<void> _selectDate(DateTime month, int day) async {
     final DateTime selected = DateTime(month.year, month.month, day);
     if (_isSameDay(_selectedDate, selected)) return;
     setState(() => _selectedDate = selected);
-    if (_isSignedIn) {
-      await _loadWeekEvents();
-    }
   }
 
-  Future<void> _loadWeekEvents() async {
-    setState(() => _isLoading = true);
-    final DateTime weekStart = _startOfWeek(_selectedDate);
-    final DateTime weekEnd = weekStart.add(const Duration(days: 7));
-    try {
-      final items = await _calendarService.listEventsForRange(weekStart, weekEnd);
-      final Map<DateTime, List<_ScheduleItem>> grouped = {};
-      for (final event in items) {
-        grouped.putIfAbsent(event.date, () => []).add(
-              _ScheduleItem(
-                time: event.timeLabel,
-                title: event.title,
-                subtitle: event.subtitle,
-              ),
-            );
-      }
-      final List<_ScheduleDay> days = List.generate(7, (index) {
-        final DateTime day = weekStart.add(Duration(days: index));
-        final String label = _weekDayLabel(day.weekday);
-        final List<_ScheduleItem> reminders = grouped[day] ?? const [];
-        return _ScheduleDay(
-          dayLabel: label,
-          dayNumber: day.day,
-          reminders: reminders,
-        );
-      });
-      if (!mounted) return;
-      setState(() {
-        _days = days;
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'Failed to load Google Calendar events.';
-      });
+  List<_ScheduleDay> _buildWeekDays(
+    List<MedicineReminder> reminders,
+    DateTime selectedDate,
+  ) {
+    final DateTime weekStart = _startOfWeek(selectedDate);
+    final Map<DateTime, List<MedicineReminder>> grouped = {};
+    for (final reminder in reminders) {
+      final DateTime day = _startOfDay(reminder.date);
+      grouped.putIfAbsent(day, () => []).add(reminder);
     }
+
+    return List.generate(7, (index) {
+      final DateTime day = weekStart.add(Duration(days: index));
+      final String label = _weekDayLabel(day.weekday);
+      final List<MedicineReminder> dayReminders = grouped[day] ?? const [];
+      final List<_ScheduleItem> items = dayReminders
+          .map(
+            (reminder) => _ScheduleItem(
+              time: reminder.time,
+              title: reminder.name,
+              subtitle: '${reminder.doseLabel} - ${reminder.consumeLabel}',
+            ),
+          )
+          .toList();
+
+      return _ScheduleDay(
+        dayLabel: label,
+        dayNumber: day.day,
+        reminders: items,
+      );
+    });
   }
 
   bool _isSameDay(DateTime a, DateTime b) {

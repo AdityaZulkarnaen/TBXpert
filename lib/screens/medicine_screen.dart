@@ -4,6 +4,7 @@ import '../models/medicine_reminder.dart';
 import 'add_reminder_screen.dart';
 import 'schedule_screen.dart';
 import '../services/google_calendar_service.dart';
+import '../services/reminder_store.dart';
 
 const Color _primary = Color(0xFF0E7C8E);
 const Color _primaryDark = Color(0xFF0A6B7A);
@@ -42,6 +43,19 @@ class _MedicineScreenState extends State<MedicineScreen> {
   ];
 
   final GoogleCalendarService _calendarService = GoogleCalendarService.instance;
+  final ReminderStore _reminderStore = ReminderStore.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_reminderStore.reminders.value.isEmpty) {
+      _reminderStore.setReminders(_reminders);
+    } else {
+      _reminders
+        ..clear()
+        ..addAll(_reminderStore.reminders.value);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +113,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
     );
     if (reminders == null || reminders.isEmpty) return;
     setState(() => _reminders.addAll(reminders));
+    _reminderStore.setReminders(_reminders);
     await _syncRemindersToCalendar(reminders);
   }
 
@@ -123,10 +138,12 @@ class _MedicineScreenState extends State<MedicineScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Reminder synced to Google Calendar.')),
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Failed to sync reminder: $error');
+      debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to sync reminder.')),
+        SnackBar(content: Text('Failed to sync reminder: $error')),
       );
     }
   }
@@ -563,6 +580,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
     setState(() {
       _reminders[index] = reminder.copyWith(doneAt: doneAt);
     });
+    _reminderStore.setReminders(_reminders);
   }
 
   double _s(double value) => value * _uiScale;
