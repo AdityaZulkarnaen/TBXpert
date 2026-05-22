@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/medicine_reminder.dart';
 import 'add_reminder_screen.dart';
+import 'schedule_screen.dart';
+import '../services/google_calendar_service.dart';
 
 const Color _primary = Color(0xFF0E7C8E);
 const Color _primaryDark = Color(0xFF0A6B7A);
@@ -38,6 +40,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
       doneAt: null,
     ),
   ];
+
+  final GoogleCalendarService _calendarService = GoogleCalendarService.instance;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +99,36 @@ class _MedicineScreenState extends State<MedicineScreen> {
     );
     if (reminders == null || reminders.isEmpty) return;
     setState(() => _reminders.addAll(reminders));
+    await _syncRemindersToCalendar(reminders);
+  }
+
+  void _openSchedule() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => ScheduleScreen()),
+    );
+  }
+
+  Future<void> _syncRemindersToCalendar(List<MedicineReminder> reminders) async {
+    final bool signedIn = await _calendarService.ensureSignedIn();
+    if (!signedIn) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Google Calendar not connected.')),
+      );
+      return;
+    }
+    try {
+      await _calendarService.insertReminders(reminders);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reminder synced to Google Calendar.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to sync reminder.')),
+      );
+    }
   }
 
   Widget _buildProfileCard() {
@@ -282,19 +316,6 @@ class _MedicineScreenState extends State<MedicineScreen> {
                               ],
                             ),
                           ),
-                          SizedBox(width: _s(8)),
-                          Container(
-                            width: _s(28),
-                            height: _s(28),
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.chevron_right_rounded,
-                              color: Colors.white,
-                              size: _s(18),
-                            ),
-                          ),
                         ],
                       ),
                     ],
@@ -305,13 +326,33 @@ class _MedicineScreenState extends State<MedicineScreen> {
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(_s(16), _s(4), _s(16), _s(14)),
+            padding: EdgeInsets.fromLTRB(_s(16), _s(0), _s(16), _s(16)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'May 2026',
-                  style: TextStyle(fontSize: _s(12), color: Colors.white70),
+                GestureDetector(
+                  onTap: _openSchedule,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'May 2026',
+                        style: TextStyle(fontSize: _s(12), color: Colors.white70),
+                      ),
+                      Container(
+                        width: _s(28),
+                        height: _s(28),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          color: Colors.white,
+                          size: _s(18),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 SizedBox(height: _s(10)),
                 Row(

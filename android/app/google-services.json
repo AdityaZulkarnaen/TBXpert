@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "14725356552",
+    "project_id": "tbxpert-e4d74",
+    "storage_bucket": "tbxpert-e4d74.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:14725356552:android:fb44f1f751e810bd3085bd",
+        "android_client_info": {
+          "package_name": "com.example.tbxpert"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0xP99RQ2agDIa_tSD4WPH5XrzTvivwZA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
