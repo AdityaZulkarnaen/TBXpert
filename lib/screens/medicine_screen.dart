@@ -20,14 +20,15 @@ class MedicineScreen extends StatefulWidget {
 }
 
 class _MedicineScreenState extends State<MedicineScreen> {
-  static final DateTime _baseDate = DateTime(2026, 5, 10);
-  static final List<DateTime> _weekDates = List.generate(
-    7,
-    (i) => DateTime(_baseDate.year, _baseDate.month, _baseDate.day + i),
-  );
+  static DateTime _normalizeDay(DateTime date) {
+    return DateTime(date.year, date.month, date.day);
+  }
+
+  late DateTime _baseDate;
+  late List<DateTime> _weekDates;
   static const double _uiScale = 1.15;
 
-  DateTime _selectedDate = DateTime(2026, 5, 12);
+  late DateTime _selectedDate;
 
   final List<MedicineReminder> _reminders = [
     MedicineReminder(
@@ -48,6 +49,13 @@ class _MedicineScreenState extends State<MedicineScreen> {
   @override
   void initState() {
     super.initState();
+    final DateTime today = _normalizeDay(DateTime.now());
+    _baseDate = today.subtract(Duration(days: today.weekday - 1));
+    _weekDates = List.generate(
+      7,
+      (i) => DateTime(_baseDate.year, _baseDate.month, _baseDate.day + i),
+    );
+    _selectedDate = today;
     if (_reminderStore.reminders.value.isEmpty) {
       _reminderStore.setReminders(_reminders);
     } else {
