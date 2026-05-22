@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../widgets/floating_nav_bar.dart';
 import 'consult_screen.dart';
@@ -19,39 +20,54 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
 
   static const List<Widget> _tabs = <Widget>[
-    HomeScreen(),
     MedicineScreen(),
+    HomeScreen(),
     ConsultScreen(),
     ProfileScreen(),
   ];
 
   static const List<NavBarItem> _navItems = <NavBarItem>[
     NavBarItem(icon: Icons.home_rounded, label: 'Home'),
-    NavBarItem(icon: Icons.medical_services_rounded, label: 'Medicine'),
+    NavBarItem(icon: Icons.mic_rounded, label: 'Diagnose'),
     NavBarItem(icon: Icons.chat_bubble_rounded, label: 'Consult'),
     NavBarItem(icon: Icons.person_rounded, label: 'Profile'),
   ];
 
   static const List<String> _titles = <String>[
     'TBXpert',
-    'Medicine',
+    'Diagnose',
     'Consult',
     'Profile',
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // Keyboard is allowed to overlap the bottom nav; individual screens
-      // (e.g. Consult) handle the keyboard inset on their own input fields.
-      resizeToAvoidBottomInset: false,
-      appBar: null,
-      body: IndexedStack(index: _index, children: _tabs),
-      bottomNavigationBar: FloatingNavBar(
-        currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
-        items: _navItems,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _statusBarStyle(context),
+      child: Scaffold(
+        // Keyboard is allowed to overlap the bottom nav; individual screens
+        // (e.g. Consult) handle the keyboard inset on their own input fields.
+        resizeToAvoidBottomInset: false,
+        appBar: null,
+        body: IndexedStack(index: _index, children: _tabs),
+        bottomNavigationBar: FloatingNavBar(
+          currentIndex: _index,
+          onTap: (i) => setState(() => _index = i),
+          items: _navItems,
+        ),
       ),
+    );
+  }
+
+  SystemUiOverlayStyle _statusBarStyle(BuildContext context) {
+    final bool isConsult = _index == 2;
+    final Color statusColor = isConsult
+        ? Colors.white
+        : Theme.of(context).scaffoldBackgroundColor;
+    return SystemUiOverlayStyle.dark.copyWith(
+      statusBarColor: statusColor,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
     );
   }
 }
