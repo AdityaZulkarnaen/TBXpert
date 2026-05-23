@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'user_profile_service.dart';
+
 /// Thrown for recoverable auth failures so the UI can surface a friendly
 /// message instead of a raw exception.
 class AuthException implements Exception {
@@ -13,45 +15,66 @@ class AuthException implements Exception {
 
 /// Authentication entry point for the app.
 ///
-/// Google sign-in is wired to the real Firebase flow. Email/password
-/// register & login are mocked in-memory for now (no backend), so accounts
-/// only persist for the lifetime of the running app.
+/// Google sign-in is wired to the real Firebase flow.
+/// Email/password register and login now use Firebase Authentication and
+/// write a user profile document to Firestore.
 class AuthService {
   AuthService._();
 
   static final AuthService instance = AuthService._();
 
   final GoogleSignIn _googleSignIn = GoogleSignIn();
+  final UserProfileService _userProfileService = UserProfileService.instance;
 
-  /// In-memory mock user store: lowercased email -> password.
-  final Map<String, String> _mockUsers = <String, String>{};
-
-  /// Mocked registration. Simulates a short network delay and rejects
-  /// duplicate emails.
+  /// Creates a Firebase Auth user and stores the initial profile in Firestore.
   Future<void> registerWithEmail({
     required String name,
     required String email,
     required String password,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    final key = email.trim().toLowerCase();
-    if (_mockUsers.containsKey(key)) {
-      throw AuthException('An account with this email already exists.');
+    try {
+      final credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+
+      final user = credential.user;
+      if (user == null) {
+        throw AuthException('Registration failed. Please try again.');
+      }
+
+      await user.updateDisplayName(name.trim());
+      await user.reload();
+
+      await _userProfileService.createInitialProfile(
+        user: user,
+        name: name,
+        provider: 'email',
+      );
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapAuthError(e));
+    } on FirebaseException catch (e) {
+      throw AuthException(e.message ?? 'Failed to save user profile.');
+    } catch (_) {
+      throw AuthException('Registration failed. Please try again.');
     }
-    _mockUsers[key] = password;
   }
 
-  /// Mocked login. Accepts any account registered this session; if the email
-  /// is unknown it is treated as a valid demo account so the flow is testable.
+  /// Signs in an existing Firebase Auth user with email and password.
   Future<void> loginWithEmail({
     required String email,
     required String password,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    final key = email.trim().toLowerCase();
-    final stored = _mockUsers[key];
-    if (stored != null && stored != password) {
-      throw AuthException('Incorrect email or password.');
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapAuthError(e));
+    } catch (_) {
+      throw AuthException('Login failed. Please try again.');
     }
   }
 
@@ -67,7 +90,17 @@ class AuthService {
         idToken: auth.idToken,
         accessToken: auth.accessToken,
       );
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      final userCredential =
+          await FirebaseAuth.instance.signInWithCredential(credential);
+      final user = userCredential.user;
+      if (user != null) {
+        await _userProfileService.upsertProfile(
+          uid: user.uid,
+          name: user.displayName ?? '',
+          email: user.email ?? '',
+          provider: 'google',
+        );
+      }
       return true;
     } on FirebaseAuthException catch (e) {
       throw AuthException(e.message ?? 'Google sign-in failed.');
@@ -79,5 +112,26 @@ class AuthService {
   Future<void> signOut() async {
     await FirebaseAuth.instance.signOut();
     await _googleSignIn.signOut();
+  }
+
+  String _mapAuthError(FirebaseAuthException error) {
+    switch (error.code) {
+      case 'email-already-in-use':
+        return 'An account with this email already exists.';
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
+      case 'weak-password':
+        return 'Password is too weak.';
+      case 'user-not-found':
+        return 'No account found for this email.';
+      case 'wrong-password':
+        return 'Incorrect email or password.';
+      case 'invalid-credential':
+        return 'Incorrect email or password.';
+      case 'network-request-failed':
+        return 'Network error. Please try again.';
+      default:
+        return error.message ?? 'Authentication failed.';
+    }
   }
 }

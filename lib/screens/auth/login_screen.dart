@@ -5,8 +5,8 @@ import '../main_shell.dart';
 import 'auth_widgets.dart';
 import 'register_screen.dart';
 
-/// Login screen. Email/password login is mocked; the Google button performs a
-/// real OAuth sign-in.
+/// Login screen. Email/password login uses Firebase Auth; the Google button
+/// performs a real OAuth sign-in.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 

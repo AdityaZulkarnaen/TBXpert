@@ -5,8 +5,8 @@ import '../main_shell.dart';
 import 'auth_widgets.dart';
 import 'login_screen.dart';
 
-/// Account creation screen. Email/password registration is mocked; the Google
-/// button performs a real OAuth sign-in.
+/// Account creation screen. Email/password registration uses Firebase Auth;
+/// the Google button performs a real OAuth sign-in.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
