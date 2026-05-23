@@ -10,14 +10,18 @@ import 'profile_screen.dart';
 /// Top-level shell: hosts the four main tabs and the floating bottom nav.
 /// State is kept across tab switches via [IndexedStack].
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.initialIndex = 0});
+
+  /// Tab to open on first build. 0 = Home, 1 = Diagnose (mic), 2 = Consult,
+  /// 3 = Profile.
+  final int initialIndex;
 
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> {
-  int _index = 0;
+  late int _index = widget.initialIndex;
 
   static const List<Widget> _tabs = <Widget>[
     MedicineScreen(),

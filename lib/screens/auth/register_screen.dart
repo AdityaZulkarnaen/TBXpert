@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
-import '../main_shell.dart';
+import '../onboarding/onboarding_flow.dart';
 import 'auth_widgets.dart';
 import 'login_screen.dart';
 
@@ -72,7 +72,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void _goToApp() {
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const MainShell()),
+      MaterialPageRoute<void>(builder: (_) => const OnboardingFlow()),
       (route) => false,
     );
   }

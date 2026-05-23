@@ -50,12 +50,13 @@ class UserProfileService {
     required String provider,
   }) async {
     final existing = await fetchProfile(uid);
-    final profile = (existing ?? UserProfile(
-      uid: uid,
-      name: name,
-      email: email,
-      provider: provider,
-    ))
+    final profile = (existing ??
+            UserProfile(
+              uid: uid,
+              name: name,
+              email: email,
+              provider: provider,
+            ))
         .copyWith(
       name: name,
       email: email,
@@ -63,6 +64,8 @@ class UserProfileService {
       updatedAt: DateTime.now(),
     );
 
-    await _usersCollection.doc(uid).set(profile.toMap(), SetOptions(merge: true));
+    await _usersCollection
+        .doc(uid)
+        .set(profile.toMap(), SetOptions(merge: true));
   }
 }
