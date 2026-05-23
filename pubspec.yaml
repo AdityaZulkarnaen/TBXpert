@@ -47,6 +47,9 @@ dependencies:
   # Playback of the recorded sample during the review step.
   audioplayers: ^6.1.0
 
+  # Lets the user upload an existing audio recording instead of recording live.
+  file_picker: ^8.1.0
+
   # Runtime microphone permission handling on Android/iOS.
   permission_handler: ^11.3.1
 

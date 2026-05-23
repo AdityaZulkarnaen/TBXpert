@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -160,6 +161,54 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  // ─────────────────────────────── upload ──────────────────────────────────
+
+  /// Lets the user pick an existing audio file and jump straight to review.
+  Future<void> _pickFile() async {
+    FilePickerResult? picked;
+    try {
+      picked = await FilePicker.platform.pickFiles(type: FileType.audio);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the file picker.')),
+      );
+      return;
+    }
+    final path = picked?.files.single.path;
+    if (path == null) return; // user cancelled
+
+    await _safeStop();
+
+    // We have no live amplitude trace for an uploaded clip, so synthesise a
+    // representative waveform for the review / result views. Duration comes
+    // from the player when available, falling back to the recording cap.
+    int durationMs = _maxSeconds * 1000;
+    try {
+      await _player.setSource(DeviceFileSource(path));
+      final d = await _player.getDuration();
+      if (d != null && d.inMilliseconds > 0) durationMs = d.inMilliseconds;
+    } catch (_) {
+      // ignore — fall back to the default duration.
+    }
+    if (!mounted) return;
+
+    final rng = math.Random();
+    setState(() {
+      _recordingPath = path;
+      _elapsedMs = durationMs;
+      _result = null;
+      _playing = false;
+      _samples
+        ..clear()
+        ..addAll(List.generate(
+          _maxSamples,
+          (_) => 0.15 + rng.nextDouble() * 0.85,
+        ));
+      _phase = _Phase.review;
+    });
+  }
+
   // ─────────────────────────────── review ──────────────────────────────────
 
   /// Stops playback without letting a player error (e.g. the audio plugin not
@@ -247,7 +296,8 @@ class _HomeScreenState extends State<HomeScreen> {
         child: switch (_phase) {
           _Phase.idle => _IdleView(
               maxSeconds: _maxSeconds,
-              onStart: _startRecording,
+              onRecord: _startRecording,
+              onPickFile: _pickFile,
             ),
           _Phase.recording => _RecordingView(
               samples: _samples,
@@ -279,10 +329,15 @@ class _HomeScreenState extends State<HomeScreen> {
 // ──────────────────────────── phase: idle ──────────────────────────────────
 
 class _IdleView extends StatelessWidget {
-  const _IdleView({required this.maxSeconds, required this.onStart});
+  const _IdleView({
+    required this.maxSeconds,
+    required this.onRecord,
+    required this.onPickFile,
+  });
 
   final int maxSeconds;
-  final VoidCallback onStart;
+  final VoidCallback onRecord;
+  final VoidCallback onPickFile;
 
   @override
   Widget build(BuildContext context) {
@@ -311,8 +366,49 @@ class _IdleView extends StatelessWidget {
         const SizedBox(height: 16),
         _HintChip(text: 'Recording stops automatically after ${maxSeconds}s'),
         const Spacer(flex: 3),
-        GradientButton(label: 'Start now', onPressed: onStart),
+        Row(
+          children: [
+            _PickFileButton(onTap: onPickFile),
+            const SizedBox(width: 12),
+            Expanded(
+              child: GradientButton(label: 'Record now', onPressed: onRecord),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+}
+
+/// Square outlined button that opens the audio file picker, sitting to the
+/// left of the primary "Record now" action.
+class _PickFileButton extends StatelessWidget {
+  const _PickFileButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AuthStyles.accent, width: 1.6),
+          ),
+          child: const Icon(
+            Icons.upload_file_rounded,
+            color: AuthStyles.accent,
+            size: 24,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -693,13 +789,16 @@ class _TimeAxis extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int total = durationSeconds.ceil().clamp(1, 60);
+    // Fixed number of evenly spaced markers so longer uploaded clips don't
+    // crowd the axis (e.g. 0s · 4s · 8s · 12s · 16s).
+    const int divisions = 4;
+    final int total = durationSeconds.round().clamp(1, 3600);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        for (int s = 0; s <= total; s++)
+        for (int i = 0; i <= divisions; i++)
           Text(
-            '${s}s',
+            '${(total * i / divisions).round()}s',
             style: const TextStyle(fontSize: 12, color: AuthStyles.subtle),
           ),
       ],
