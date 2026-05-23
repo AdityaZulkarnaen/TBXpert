@@ -3,7 +3,14 @@
     "allow": [
       "Bash(flutter pub *)",
       "Bash(flutter analyze *)",
-      "PowerShell(flutter analyze lib/screens/home_screen.dart lib/screens/main_shell.dart)"
+      "PowerShell(flutter analyze lib/screens/home_screen.dart lib/screens/main_shell.dart)",
+      "PowerShell(flutter analyze lib/screens/consult_screen.dart lib/services/gemini_service.dart lib/services/consult_store.dart lib/models/chat_message.dart)",
+      "PowerShell(flutter pub get)",
+      "PowerShell(flutter analyze lib/main.dart lib/services/gemini_service.dart lib/services/consult_store.dart lib/screens/consult_screen.dart)",
+      "PowerShell(flutter analyze lib/services/gemini_service.dart)",
+      "PowerShell(dart format lib/screens/consult_screen.dart lib/screens/main_shell.dart)",
+      "PowerShell(flutter analyze lib/screens/consult_screen.dart lib/screens/main_shell.dart)",
+      "PowerShell(flutter analyze lib/screens/consult_screen.dart)"
     ]
   }
 }
