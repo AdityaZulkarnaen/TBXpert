@@ -3,7 +3,11 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+<<<<<<< HEAD
   audioplayers_windows
+=======
+  cloud_firestore
+>>>>>>> 95a34b04f9232024b0db4b6081ec464267d60ab8
   firebase_auth
   firebase_core
   permission_handler_windows
@@ -11,7 +15,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
-  jni
 )
 
 set(PLUGIN_BUNDLED_LIBRARIES)
