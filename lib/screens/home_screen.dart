@@ -19,7 +19,11 @@ enum _Phase { idle, recording, review, analyzing, result }
 /// waveform, lets the user retake / replay / analyze it, then shows a (mocked)
 /// AI screening result.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onConsult});
+
+  /// Invoked when the user taps "Tanya ke AI" on the result screen; routes
+  /// them to the Consult tab. Null disables the button.
+  final VoidCallback? onConsult;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -319,6 +323,7 @@ class _HomeScreenState extends State<HomeScreen> {
               durationSeconds: (_elapsedMs / 1000).clamp(1, _maxSeconds),
               result: _result!,
               onDone: _reset,
+              onConsult: widget.onConsult,
             ),
         },
       ),
@@ -604,12 +609,14 @@ class _ResultView extends StatelessWidget {
     required this.durationSeconds,
     required this.result,
     required this.onDone,
+    this.onConsult,
   });
 
   final List<double> samples;
   final num durationSeconds;
   final PredictionResult result;
   final VoidCallback onDone;
+  final VoidCallback? onConsult;
 
   @override
   Widget build(BuildContext context) {
@@ -647,8 +654,60 @@ class _ResultView extends StatelessWidget {
           style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
         ),
         const Spacer(flex: 2),
-        GradientButton(label: 'New screening', onPressed: onDone),
+        if (onConsult != null) ...[
+          _AskAiButton(onPressed: onConsult!),
+          const SizedBox(height: 12),
+          _OutlineButton(
+            label: 'New screening',
+            icon: Icons.refresh_rounded,
+            onPressed: onDone,
+          ),
+        ] else
+          GradientButton(label: 'New screening', onPressed: onDone),
       ],
+    );
+  }
+}
+
+/// Primary gradient button with a chat glyph that routes the user to the
+/// Consult tab to ask the AI about their screening result.
+class _AskAiButton extends StatelessWidget {
+  const _AskAiButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: onPressed,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: AuthStyles.buttonGradient,
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: const SizedBox(
+            height: 54,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'Consult AI about this result',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
