@@ -23,12 +23,16 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   late int _index = widget.initialIndex;
 
-  static const List<Widget> _tabs = <Widget>[
-    MedicineScreen(),
-    HomeScreen(),
-    ConsultScreen(),
-    ProfileScreen(),
+  late final List<Widget> _tabs = <Widget>[
+    const MedicineScreen(),
+    HomeScreen(onConsult: _goToConsult),
+    const ConsultScreen(),
+    const ProfileScreen(),
   ];
+
+  /// Switches to the Consult tab (index 2); passed to [HomeScreen] so the
+  /// screening result can route the user into the AI chat.
+  void _goToConsult() => setState(() => _index = 2);
 
   static const List<NavBarItem> _navItems = <NavBarItem>[
     NavBarItem(icon: Icons.home_rounded, label: 'Home'),
