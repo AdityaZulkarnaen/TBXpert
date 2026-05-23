@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Mock doctor-chat screen. Pre-seeded with a short conversation; tapping
-/// the send button appends a new user-side bubble to the bottom of the list.
+import '../models/chat_message.dart';
+import '../services/consult_store.dart';
+import '../services/gemini_service.dart';
+
+/// Doctor-style chat backed by the Gemini API. History is persisted per-user
+/// in Firestore and auto-cleared after 7 days (see [ConsultStore]); the user
+/// can also clear it manually from the header.
 class ConsultScreen extends StatefulWidget {
   const ConsultScreen({super.key});
 
@@ -21,60 +28,107 @@ class _ConsultScreenState extends State<ConsultScreen> {
   static const Color _doctorTextColor = Color(0xFF1A434E);
   static const double _uiScale = 1.15;
 
+  /// UI-only opening line; not persisted and not sent to the model.
+  static final ChatMessage _greeting = ChatMessage(
+    id: '_greeting',
+    text: 'Halo! Saya TBXpert AI. Tanyakan apa saja tentang hasil skrining, '
+        'gejala, atau pencegahan TB. Hasil aplikasi hanya skrining awal, '
+        'bukan diagnosis dokter ya.',
+    fromUser: false,
+    createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+  );
+
+  final ConsultStore _store = ConsultStore.instance;
+  final GeminiService _gemini = GeminiService();
+
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
 
-  final List<_ChatMessage> _messages = <_ChatMessage>[
-    _ChatMessage(
-      text: 'Halo! Saya Dr. Sari, dokter umum di TBXpert.',
-      fromUser: false,
-    ),
-    _ChatMessage(
-      text: 'Ada keluhan apa yang bisa saya bantu hari ini?',
-      fromUser: false,
-    ),
-    _ChatMessage(
-      text: 'Halo dok, saya sudah batuk lebih dari 2 minggu.',
-      fromUser: true,
-    ),
-    _ChatMessage(
-      text: 'Apakah batuknya berdahak? Ada darah dalam dahak?',
-      fromUser: false,
-    ),
-    _ChatMessage(
-      text: 'Berdahak dok, tidak ada darah. Tapi kadang berkeringat di malam hari.',
-      fromUser: true,
-    ),
-    _ChatMessage(
-      text:
-          'Gejala tersebut perlu dievaluasi. Coba rekam suara batuk Anda di tab Home untuk skrining awal, ya.',
-      fromUser: false,
-    ),
-  ];
+  StreamSubscription<List<ChatMessage>>? _sub;
+  List<ChatMessage> _messages = const <ChatMessage>[];
+  bool _sending = false;
 
   @override
   void initState() {
     super.initState();
-    // Scroll to the latest message after the first layout.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom(jump: true));
+    _sub = _store.watch().listen((msgs) {
+      if (!mounted) return;
+      setState(() => _messages = msgs);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    });
   }
 
   @override
   void dispose() {
+    _sub?.cancel();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  void _handleSend() {
+  Future<void> _handleSend() async {
     final text = _input.text.trim();
-    if (text.isEmpty) return;
-    setState(() {
-      _messages.add(_ChatMessage(text: text, fromUser: true));
-      _input.clear();
-    });
-    // Wait one frame so the new bubble's height is known before scrolling.
+    if (text.isEmpty || _sending) return;
+    _input.clear();
+
+    // Snapshot the conversation before the new turn so the model gets clean
+    // history regardless of stream timing.
+    final prior = List<ChatMessage>.of(_messages);
+    setState(() => _sending = true);
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+
+    try {
+      await _store.add(text: text, fromUser: true);
+      final history = [
+        ...prior,
+        ChatMessage.local(text: text, fromUser: true),
+      ];
+      final reply = await _gemini.generateReply(history);
+      await _store.add(text: reply, fromUser: false);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e is GeminiException ? e.message : 'Gagal mengirim pesan.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _confirmClear() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus chat?'),
+        content: const Text(
+          'Seluruh percakapan dengan TBXpert AI akan dihapus permanen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _store.clear();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal menghapus chat.')),
+        );
+      }
+    }
   }
 
   void _scrollToBottom({bool jump = false}) {
@@ -93,6 +147,10 @@ class _ConsultScreenState extends State<ConsultScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Greeting is always shown first, followed by the persisted history and an
+    // optional "typing" placeholder while awaiting the model.
+    final visible = <ChatMessage>[_greeting, ..._messages];
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.white,
@@ -102,24 +160,31 @@ class _ConsultScreenState extends State<ConsultScreen> {
       child: Column(
         children: [
           _buildChatHeader(),
+          if (!_gemini.isConfigured) _buildApiKeyBanner(),
           Expanded(
             child: ListView.builder(
               controller: _scroll,
               padding: EdgeInsets.fromLTRB(_s(16), _s(12), _s(16), _s(16)),
-              itemCount: _messages.length,
-              itemBuilder: (context, i) => _ChatBubble(
-                message: _messages[i],
-                userGradient: _primaryGradient,
-                doctorTextColor: _doctorTextColor,
-                accentColor: _accent,
-                scale: _uiScale,
-              ),
+              itemCount: visible.length + (_sending ? 1 : 0),
+              itemBuilder: (context, i) {
+                if (i >= visible.length) {
+                  return _TypingBubble(accentColor: _accent, scale: _uiScale);
+                }
+                return _ChatBubble(
+                  message: visible[i],
+                  userGradient: _primaryGradient,
+                  doctorTextColor: _doctorTextColor,
+                  accentColor: _accent,
+                  scale: _uiScale,
+                );
+              },
             ),
           ),
           _ChatInput(
             controller: _input,
             accentColor: _accent,
             onSend: _handleSend,
+            enabled: !_sending,
             scale: _uiScale,
           ),
         ],
@@ -129,7 +194,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
 
   Widget _buildChatHeader() {
     return Container(
-      padding: EdgeInsets.fromLTRB(_s(16), _s(42), _s(16), _s(12)),
+      padding: EdgeInsets.fromLTRB(_s(16), _s(42), _s(8), _s(12)),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
@@ -157,33 +222,44 @@ class _ConsultScreenState extends State<ConsultScreen> {
           ),
           SizedBox(width: _s(12)),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'TBXpert AI',
-                  style: TextStyle(
-                    fontSize: _s(16),
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF0E2E36),
-                  ),
-                ),
-                SizedBox(height: _s(2)),
-                // Text(
-                //   'Online',
-                //   style: TextStyle(fontSize: 12, color: Color(0xFF6C7E84)),
-                // ),
-              ],
+            child: Text(
+              'TBXpert AI',
+              style: TextStyle(
+                fontSize: _s(16),
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF0E2E36),
+              ),
             ),
           ),
-          // IconButton(
-          //   onPressed: () {},
-          //   icon: const Icon(Icons.call_rounded, color: _accent),
-          // ),
-          // IconButton(
-          //   onPressed: () {},
-          //   icon: const Icon(Icons.videocam_rounded, color: _accent),
-          // ),
+          IconButton(
+            onPressed: _messages.isEmpty ? null : _confirmClear,
+            tooltip: 'Hapus chat',
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              color: _messages.isEmpty ? Colors.grey.shade400 : _accent,
+              size: _s(24),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildApiKeyBanner() {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFFDF3E2),
+      padding: EdgeInsets.symmetric(horizontal: _s(16), vertical: _s(10)),
+      child: Row(
+        children: [
+          Icon(Icons.key_off_rounded, size: _s(18), color: const Color(0xFFB5651D)),
+          SizedBox(width: _s(8)),
+          Expanded(
+            child: Text(
+              'Gemini API key belum diatur. Isi GEMINI_API_KEY di file .env.',
+              style: TextStyle(fontSize: _s(12), color: const Color(0xFF8A5A20)),
+            ),
+          ),
         ],
       ),
     );
@@ -192,15 +268,8 @@ class _ConsultScreenState extends State<ConsultScreen> {
   double _s(double value) => value * _uiScale;
 }
 
-class _ChatMessage {
-  final String text;
-  final bool fromUser;
-
-  const _ChatMessage({required this.text, required this.fromUser});
-}
-
 class _ChatBubble extends StatelessWidget {
-  final _ChatMessage message;
+  final ChatMessage message;
   final Gradient userGradient;
   final Color doctorTextColor;
   final Color accentColor;
@@ -273,16 +342,107 @@ class _ChatBubble extends StatelessWidget {
   double _s(double value) => value * scale;
 }
 
+/// Animated three-dot bubble shown while awaiting the model's reply.
+class _TypingBubble extends StatefulWidget {
+  const _TypingBubble({required this.accentColor, required this.scale});
+
+  final Color accentColor;
+  final double scale;
+
+  @override
+  State<_TypingBubble> createState() => _TypingBubbleState();
+}
+
+class _TypingBubbleState extends State<_TypingBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  double _s(double value) => value * widget.scale;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: _s(4)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          CircleAvatar(
+            radius: _s(14),
+            backgroundColor: const Color(0xFFD7E5E9),
+            child: Icon(
+              Icons.medical_services_rounded,
+              size: _s(14),
+              color: widget.accentColor,
+            ),
+          ),
+          SizedBox(width: _s(8)),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: _s(16), vertical: _s(14)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(_s(16)),
+                topRight: Radius.circular(_s(16)),
+                bottomLeft: Radius.circular(_s(4)),
+                bottomRight: Radius.circular(_s(16)),
+              ),
+              border: Border.all(color: Colors.black12),
+            ),
+            child: AnimatedBuilder(
+              animation: _ctrl,
+              builder: (context, _) {
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List.generate(3, (i) {
+                    final t = (_ctrl.value - i * 0.2) % 1.0;
+                    final opacity = (0.3 + 0.7 * (1 - (t - 0.5).abs() * 2))
+                        .clamp(0.3, 1.0);
+                    return Padding(
+                      padding: EdgeInsets.symmetric(horizontal: _s(2)),
+                      child: Opacity(
+                        opacity: opacity,
+                        child: Container(
+                          width: _s(7),
+                          height: _s(7),
+                          decoration: BoxDecoration(
+                            color: widget.accentColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ChatInput extends StatelessWidget {
   final TextEditingController controller;
   final Color accentColor;
   final VoidCallback onSend;
+  final bool enabled;
   final double scale;
 
   const _ChatInput({
     required this.controller,
     required this.accentColor,
     required this.onSend,
+    required this.enabled,
     required this.scale,
   });
 
@@ -303,12 +463,13 @@ class _ChatInput extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: TextField(
           controller: controller,
+          enabled: enabled,
           minLines: 1,
           maxLines: 4,
           textInputAction: TextInputAction.send,
           onSubmitted: (_) => onSend(),
           decoration: InputDecoration(
-            hintText: 'Tulis pesan...',
+            hintText: enabled ? 'Tulis pesan...' : 'TBXpert AI sedang mengetik...',
             hintStyle: TextStyle(
               color: Colors.grey.shade500,
               fontSize: _s(14),
@@ -319,10 +480,10 @@ class _ChatInput extends StatelessWidget {
               tooltip: 'Kirim',
               icon: Icon(
                 Icons.send_rounded,
-                color: accentColor,
+                color: enabled ? accentColor : Colors.grey.shade400,
                 size: _s(22),
               ),
-              onPressed: onSend,
+              onPressed: enabled ? onSend : null,
             ),
           ),
           style: TextStyle(fontSize: _s(14)),

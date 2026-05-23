@@ -5,6 +5,12 @@ service cloud.firestore {
     match /users/{userId} {
       allow create: if request.auth != null && request.auth.uid == userId;
       allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+
+      // Consult AI chat history. Rules do not cascade, so the subcollection
+      // needs its own match block.
+      match /consultMessages/{messageId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
     }
   }
 }
