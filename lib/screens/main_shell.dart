@@ -50,28 +50,33 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    // The keyboard only appears on the Consult tab. When it's up we let the
+    // Scaffold resize the body so the chat input rests just above it, and we
+    // hide the floating nav bar (it would otherwise sit awkwardly above the
+    // keyboard).
+    final bool keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _statusBarStyle(context),
       child: Scaffold(
-        // Keyboard is allowed to overlap the bottom nav; individual screens
-        // (e.g. Consult) handle the keyboard inset on their own input fields.
-        resizeToAvoidBottomInset: false,
+        resizeToAvoidBottomInset: true,
         appBar: null,
         body: IndexedStack(index: _index, children: _tabs),
-        bottomNavigationBar: FloatingNavBar(
-          currentIndex: _index,
-          onTap: (i) => setState(() => _index = i),
-          items: _navItems,
-        ),
+        bottomNavigationBar: keyboardOpen
+            ? null
+            : FloatingNavBar(
+                currentIndex: _index,
+                onTap: (i) => setState(() => _index = i),
+                items: _navItems,
+              ),
       ),
     );
   }
 
   SystemUiOverlayStyle _statusBarStyle(BuildContext context) {
     final bool isConsult = _index == 2;
-    final Color statusColor = isConsult
-        ? Colors.white
-        : Theme.of(context).scaffoldBackgroundColor;
+    final Color statusColor =
+        isConsult ? Colors.white : Theme.of(context).scaffoldBackgroundColor;
     return SystemUiOverlayStyle.dark.copyWith(
       statusBarColor: statusColor,
       statusBarIconBrightness: Brightness.dark,

@@ -89,7 +89,8 @@ class _ConsultScreenState extends State<ConsultScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e is GeminiException ? e.message : 'Gagal mengirim pesan.'),
+            content: Text(
+                e is GeminiException ? e.message : 'Gagal mengirim pesan.'),
           ),
         );
       }
@@ -174,7 +175,6 @@ class _ConsultScreenState extends State<ConsultScreen> {
                   message: visible[i],
                   userGradient: _primaryGradient,
                   doctorTextColor: _doctorTextColor,
-                  accentColor: _accent,
                   scale: _uiScale,
                 );
               },
@@ -203,23 +203,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
       ),
       child: Row(
         children: [
-          Container(
-            width: _s(44),
-            height: _s(44),
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [Color(0xFF0E7C8E), Color(0xFF1FA0A5)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: Colors.white,
-              size: _s(24),
-            ),
-          ),
+          _AiAvatar(size: _s(44), iconSize: _s(24)),
           SizedBox(width: _s(12)),
           Expanded(
             child: Text(
@@ -252,12 +236,14 @@ class _ConsultScreenState extends State<ConsultScreen> {
       padding: EdgeInsets.symmetric(horizontal: _s(16), vertical: _s(10)),
       child: Row(
         children: [
-          Icon(Icons.key_off_rounded, size: _s(18), color: const Color(0xFFB5651D)),
+          Icon(Icons.key_off_rounded,
+              size: _s(18), color: const Color(0xFFB5651D)),
           SizedBox(width: _s(8)),
           Expanded(
             child: Text(
               'Gemini API key belum diatur. Isi GEMINI_API_KEY di file .env.',
-              style: TextStyle(fontSize: _s(12), color: const Color(0xFF8A5A20)),
+              style:
+                  TextStyle(fontSize: _s(12), color: const Color(0xFF8A5A20)),
             ),
           ),
         ],
@@ -272,14 +258,12 @@ class _ChatBubble extends StatelessWidget {
   final ChatMessage message;
   final Gradient userGradient;
   final Color doctorTextColor;
-  final Color accentColor;
   final double scale;
 
   const _ChatBubble({
     required this.message,
     required this.userGradient,
     required this.doctorTextColor,
-    required this.accentColor,
     required this.scale,
   });
 
@@ -322,15 +306,7 @@ class _ChatBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isUser) ...[
-            CircleAvatar(
-              radius: _s(14),
-              backgroundColor: const Color(0xFFD7E5E9),
-              child: Icon(
-                Icons.medical_services_rounded,
-                size: _s(14),
-                color: accentColor,
-              ),
-            ),
+            _AiAvatar(size: _s(28), iconSize: _s(16)),
             SizedBox(width: _s(8)),
           ],
           Flexible(child: bubble),
@@ -375,15 +351,7 @@ class _TypingBubbleState extends State<_TypingBubble>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          CircleAvatar(
-            radius: _s(14),
-            backgroundColor: const Color(0xFFD7E5E9),
-            child: Icon(
-              Icons.medical_services_rounded,
-              size: _s(14),
-              color: widget.accentColor,
-            ),
-          ),
+          _AiAvatar(size: _s(28), iconSize: _s(16)),
           SizedBox(width: _s(8)),
           Container(
             padding: EdgeInsets.symmetric(horizontal: _s(16), vertical: _s(14)),
@@ -404,8 +372,8 @@ class _TypingBubbleState extends State<_TypingBubble>
                   mainAxisSize: MainAxisSize.min,
                   children: List.generate(3, (i) {
                     final t = (_ctrl.value - i * 0.2) % 1.0;
-                    final opacity = (0.3 + 0.7 * (1 - (t - 0.5).abs() * 2))
-                        .clamp(0.3, 1.0);
+                    final opacity =
+                        (0.3 + 0.7 * (1 - (t - 0.5).abs() * 2)).clamp(0.3, 1.0);
                     return Padding(
                       padding: EdgeInsets.symmetric(horizontal: _s(2)),
                       child: Opacity(
@@ -448,49 +416,81 @@ class _ChatInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Push the input above the keyboard while leaving the bottom nav
-    // to be covered by it (MainShell sets resizeToAvoidBottomInset: false).
-    final double bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 150),
-      curve: Curves.easeOut,
-      padding: EdgeInsets.fromLTRB(_s(16), _s(8), _s(16), _s(12) + bottomInset),
-      child: Material(
-        color: Colors.white,
-        elevation: 4,
-        shadowColor: Colors.black26,
-        borderRadius: BorderRadius.circular(_s(28)),
-        clipBehavior: Clip.antiAlias,
-        child: TextField(
-          controller: controller,
-          enabled: enabled,
-          minLines: 1,
-          maxLines: 4,
-          textInputAction: TextInputAction.send,
-          onSubmitted: (_) => onSend(),
-          decoration: InputDecoration(
-            hintText: enabled ? 'Tulis pesan...' : 'TBXpert AI sedang mengetik...',
-            hintStyle: TextStyle(
-              color: Colors.grey.shade500,
-              fontSize: _s(14),
-            ),
-            border: InputBorder.none,
-            contentPadding: EdgeInsets.fromLTRB(_s(20), _s(14), _s(4), _s(14)),
-            suffixIcon: IconButton(
-              tooltip: 'Kirim',
-              icon: Icon(
-                Icons.send_rounded,
-                color: enabled ? accentColor : Colors.grey.shade400,
-                size: _s(22),
+    // MainShell resizes the body for the keyboard and hides the nav bar while
+    // typing, so the input only needs to clear the bottom safe-area inset.
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(_s(16), _s(8), _s(16), _s(12)),
+        child: Material(
+          color: Colors.white,
+          elevation: 4,
+          shadowColor: Colors.black26,
+          borderRadius: BorderRadius.circular(_s(28)),
+          clipBehavior: Clip.antiAlias,
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            minLines: 1,
+            maxLines: 4,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => onSend(),
+            decoration: InputDecoration(
+              hintText:
+                  enabled ? 'Input a message...' : 'TBXpert AI is typing...',
+              hintStyle: TextStyle(
+                color: Colors.grey.shade500,
+                fontSize: _s(14),
               ),
-              onPressed: enabled ? onSend : null,
+              border: InputBorder.none,
+              contentPadding:
+                  EdgeInsets.fromLTRB(_s(20), _s(14), _s(4), _s(14)),
+              suffixIcon: IconButton(
+                tooltip: 'Kirim',
+                icon: Icon(
+                  Icons.send_rounded,
+                  color: enabled ? accentColor : Colors.grey.shade400,
+                  size: _s(22),
+                ),
+                onPressed: enabled ? onSend : null,
+              ),
             ),
+            style: TextStyle(fontSize: _s(14)),
           ),
-          style: TextStyle(fontSize: _s(14)),
         ),
       ),
     );
   }
 
   double _s(double value) => value * scale;
+}
+
+/// Circular teal-gradient AI avatar with the sparkle glyph. Shared by the
+/// chat header and the assistant bubbles so they look identical.
+class _AiAvatar extends StatelessWidget {
+  const _AiAvatar({required this.size, required this.iconSize});
+
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [Color(0xFF0E7C8E), Color(0xFF1FA0A5)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Icon(
+        Icons.auto_awesome_rounded,
+        color: Colors.white,
+        size: iconSize,
+      ),
+    );
+  }
 }
