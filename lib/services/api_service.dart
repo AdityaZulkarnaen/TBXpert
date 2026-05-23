@@ -39,7 +39,7 @@ class ApiService {
     // --- MOCK IMPLEMENTATION ---------------------------------------------
     await Future.delayed(const Duration(seconds: 2));
     const mockBody =
-        '{"status":"success","prediction":"TB_POSITIVE","confidence":0.89}';
+        '{"status":"success","prediction":"TB_POSITIVE","confidence":0.982}';
     final json = jsonDecode(mockBody) as Map<String, dynamic>;
     return PredictionResult.fromJson(json);
 

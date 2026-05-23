@@ -44,6 +44,9 @@ dependencies:
   # Audio recording (AAC/M4A output via platform encoders).
   record: ^6.2.0
 
+  # Playback of the recorded sample during the review step.
+  audioplayers: ^6.1.0
+
   # Runtime microphone permission handling on Android/iOS.
   permission_handler: ^11.3.1
 
