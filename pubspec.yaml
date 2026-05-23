@@ -47,6 +47,9 @@ dependencies:
   # Runtime microphone permission handling on Android/iOS.
   permission_handler: ^11.3.1
 
+  # SVG support for the Google icon.
+  flutter_svg: ^2.0.10
+
   # HTTP client for multipart/form-data upload of the audio file.
   http: ^1.2.2
 
@@ -77,6 +80,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/icon/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

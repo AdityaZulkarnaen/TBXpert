@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// Shared palette and reusable building blocks for the auth screens, kept in
 /// one place so the welcome / register / login pages stay visually identical.
@@ -219,22 +220,12 @@ class GoogleButton extends StatelessWidget {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
+                        SvgPicture.asset(
+                          'assets/icon/google.svg',
                           width: 22,
                           height: 22,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: const Text(
-                            'G',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF4285F4),
-                            ),
-                          ),
+                          fit: BoxFit.contain,
+                          semanticsLabel: 'Google',
                         ),
                         const SizedBox(width: 12),
                         Text(
