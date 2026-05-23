@@ -38,6 +38,15 @@ class _ConsultScreenState extends State<ConsultScreen> {
     createdAt: DateTime.fromMillisecondsSinceEpoch(0),
   );
 
+  /// Tappable starter prompts shown above the input.
+  static const List<String> _suggestions = <String>[
+    'Apa gejala TBC?',
+    'Hasil skrining saya artinya apa?',
+    'Gimana kalau ingin konsul ke dokter asli?',
+    'Bagaimana cara mencegah TBC?',
+    'Apakah TBC menular?',
+  ];
+
   final ConsultStore _store = ConsultStore.instance;
   final GeminiService _gemini = GeminiService();
 
@@ -66,10 +75,16 @@ class _ConsultScreenState extends State<ConsultScreen> {
     super.dispose();
   }
 
-  Future<void> _handleSend() async {
-    final text = _input.text.trim();
-    if (text.isEmpty || _sending) return;
+  /// Sends whatever is in the text field (used by the send button).
+  void _handleSend() {
+    final text = _input.text;
     _input.clear();
+    _send(text);
+  }
+
+  Future<void> _send(String raw) async {
+    final text = raw.trim();
+    if (text.isEmpty || _sending) return;
 
     // Snapshot the conversation before the new turn so the model gets clean
     // history regardless of stream timing.
@@ -179,6 +194,13 @@ class _ConsultScreenState extends State<ConsultScreen> {
                 );
               },
             ),
+          ),
+          _SuggestionBar(
+            suggestions: _suggestions,
+            onTap: _send,
+            enabled: !_sending,
+            accentColor: _accent,
+            scale: _uiScale,
           ),
           _ChatInput(
             controller: _input,
@@ -463,6 +485,72 @@ class _ChatInput extends StatelessWidget {
   }
 
   double _s(double value) => value * scale;
+}
+
+/// Horizontally scrolling row of tappable starter prompts above the input.
+/// Tapping a chip sends it immediately.
+class _SuggestionBar extends StatelessWidget {
+  const _SuggestionBar({
+    required this.suggestions,
+    required this.onTap,
+    required this.enabled,
+    required this.accentColor,
+    required this.scale,
+  });
+
+  final List<String> suggestions;
+  final ValueChanged<String> onTap;
+  final bool enabled;
+  final Color accentColor;
+  final double scale;
+
+  double _s(double value) => value * scale;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _s(40),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: _s(16)),
+        itemCount: suggestions.length,
+        separatorBuilder: (_, __) => SizedBox(width: _s(8)),
+        itemBuilder: (context, i) {
+          final text = suggestions[i];
+          return Center(
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(_s(20)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(_s(20)),
+                onTap: enabled ? () => onTap(text) : null,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _s(14),
+                    vertical: _s(8),
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(_s(20)),
+                    border: Border.all(
+                      color: accentColor.withValues(alpha: enabled ? 0.5 : 0.2),
+                    ),
+                  ),
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: _s(13),
+                      fontWeight: FontWeight.w500,
+                      color: enabled ? accentColor : Colors.grey,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// Circular teal-gradient AI avatar with the sparkle glyph. Shared by the
