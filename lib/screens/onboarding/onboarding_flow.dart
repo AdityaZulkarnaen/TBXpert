@@ -1,24 +1,44 @@
 import 'dart:ui';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../services/onboarding_store.dart';
+import '../../services/user_profile_service.dart';
 import '../auth/auth_widgets.dart';
 import '../main_shell.dart';
 
 /// Why the user is here. Not persisted — it only decides which tab the app
 /// opens on once onboarding finishes.
-enum _UserRole { treatment, symptoms }
+enum _UserRole { sudah, cek }
 
 /// Post-registration onboarding. Four sequential pages:
 /// hand intro → role → caregiver (PIC) email → enable microphone.
 /// The selected role decides the landing tab: symptom-checkers open on the
 /// mic / Diagnose screen, TB-treatment users open on the Home screen.
 class OnboardingFlow extends StatefulWidget {
-  const OnboardingFlow({super.key});
+  const OnboardingFlow({
+    super.key,
+    this.userUid,
+    this.savePicEmail,
+    this.requestMicrophonePermission,
+    this.landingBuilder,
+  });
+
+  /// Optional user id override used by widget tests.
+  final String? userUid;
+
+  /// Optional save hook used by tests; defaults to Firestore-backed storage.
+  final Future<void> Function({required String uid, required String picEmail})?
+      savePicEmail;
+
+  /// Optional permission hook used by tests; defaults to the real mic prompt.
+  final Future<void> Function()? requestMicrophonePermission;
+
+  /// Optional landing builder used by tests to inspect the final route.
+  final Widget Function(int initialIndex)? landingBuilder;
 
   @override
   State<OnboardingFlow> createState() => _OnboardingFlowState();
@@ -31,6 +51,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   int _page = 0;
   _UserRole? _role;
   bool _finishing = false;
+  bool _savingPicEmail = false;
 
   // Pages 1-3 carry the dot indicator (page 0 is the hero intro).
   static const int _stepCount = 3;
@@ -55,7 +76,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     _goTo(2);
   }
 
-  void _linkCaregiver() {
+  Future<void> _linkCaregiver() async {
     final email = _caregiverEmail.text.trim();
     if (email.isEmpty || !_isValidEmail(email)) {
       ScaffoldMessenger.of(context)
@@ -65,12 +86,41 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         );
       return;
     }
-    OnboardingStore.instance.picEmail = email;
-    _goTo(3);
+    final String? userUid = widget.userUid ?? FirebaseAuth.instance.currentUser?.uid;
+    if (userUid == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Your session expired. Please sign in again.'),
+          ),
+        );
+      return;
+    }
+
+    setState(() => _savingPicEmail = true);
+    try {
+      final Future<void> Function({required String uid, required String picEmail})
+          savePicEmail =
+          widget.savePicEmail ?? UserProfileService.instance.updatePicEmail;
+      await savePicEmail(uid: userUid, picEmail: email);
+      if (!mounted) return;
+      _goTo(3);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not save PIC email. Please try again.'),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _savingPicEmail = false);
+    }
   }
 
   void _skipCaregiver() {
-    OnboardingStore.instance.picEmail = null;
     _goTo(3);
   }
 
@@ -79,15 +129,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     // Best-effort: surface the OS mic prompt; proceed regardless of choice so
     // the user is never stuck on onboarding.
     try {
-      await Permission.microphone.request();
+      await (widget.requestMicrophonePermission ?? Permission.microphone.request)();
     } catch (_) {
       // ignore — the Diagnose screen re-requests when recording starts.
     }
     if (!mounted) return;
-    final int landingIndex = _role == _UserRole.symptoms ? 1 : 0;
+    final int landingIndex = _role == _UserRole.cek ? 1 : 0;
+    final Widget Function(int initialIndex) landingBuilder =
+        widget.landingBuilder ??
+            ((initialIndex) => MainShell(initialIndex: initialIndex));
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
-        builder: (_) => MainShell(initialIndex: landingIndex),
+        builder: (_) => landingBuilder(landingIndex),
       ),
       (route) => false,
     );
@@ -127,6 +180,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                     controller: _caregiverEmail,
                     onLink: _linkCaregiver,
                     onSkip: _skipCaregiver,
+                    loading: _savingPicEmail,
                   ),
                   _MicPage(
                     loading: _finishing,
@@ -271,13 +325,13 @@ class _RolePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   GradientButton(
-                    label: "I'm currently on TB treatment",
-                    onPressed: () => onSelect(_UserRole.treatment),
+                    label: 'I am already diagnosed with TB',
+                    onPressed: () => onSelect(_UserRole.sudah),
                   ),
                   const SizedBox(height: 14),
                   GradientButton(
-                    label: 'I want to check my symptoms',
-                    onPressed: () => onSelect(_UserRole.symptoms),
+                    label: 'I want to check whether I may have TB',
+                    onPressed: () => onSelect(_UserRole.cek),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -297,11 +351,13 @@ class _CaregiverPage extends StatelessWidget {
     required this.controller,
     required this.onLink,
     required this.onSkip,
+    required this.loading,
   });
 
   final TextEditingController controller;
   final VoidCallback onLink;
   final VoidCallback onSkip;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -363,6 +419,7 @@ class _CaregiverPage extends StatelessWidget {
                         const SizedBox(height: 16),
                         GradientButton(
                           label: 'Link with my caregiver',
+                          loading: loading,
                           onPressed: onLink,
                         ),
                         const SizedBox(height: 14),

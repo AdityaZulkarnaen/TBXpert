@@ -28,6 +28,19 @@ class UserProfileService {
     await _usersCollection.doc(user.uid).set(profile.toMap());
   }
 
+  Future<void> updatePicEmail({
+    required String uid,
+    required String picEmail,
+  }) async {
+    await _usersCollection.doc(uid).set(
+      <String, dynamic>{
+        'picEmail': picEmail.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+  }
+
   Future<UserProfile?> fetchProfile(String uid) async {
     final snapshot = await _usersCollection.doc(uid).get();
     final data = snapshot.data();

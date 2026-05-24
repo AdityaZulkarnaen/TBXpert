@@ -5,6 +5,7 @@ class UserProfile {
   final String name;
   final String email;
   final String provider;
+  final String? picEmail;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -13,6 +14,7 @@ class UserProfile {
     required this.name,
     required this.email,
     required this.provider,
+    this.picEmail,
     this.createdAt,
     this.updatedAt,
   });
@@ -23,6 +25,7 @@ class UserProfile {
       name: data['name'] as String? ?? '',
       email: data['email'] as String? ?? '',
       provider: data['provider'] as String? ?? 'email',
+      picEmail: data['picEmail'] as String?,
       createdAt: _toDateTime(data['createdAt']),
       updatedAt: _toDateTime(data['updatedAt']),
     );
@@ -34,6 +37,7 @@ class UserProfile {
       'name': name,
       'email': email,
       'provider': provider,
+      if (picEmail != null) 'picEmail': picEmail,
       'createdAt': createdAt ?? FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -43,6 +47,7 @@ class UserProfile {
     String? name,
     String? email,
     String? provider,
+    String? picEmail,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -51,6 +56,7 @@ class UserProfile {
       name: name ?? this.name,
       email: email ?? this.email,
       provider: provider ?? this.provider,
+      picEmail: picEmail ?? this.picEmail,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
