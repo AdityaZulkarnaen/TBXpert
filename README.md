@@ -14,6 +14,16 @@ Key points:
 - Updates to the user profile should be merge-safe so other fields are not overwritten.
 - Keep access rules owner-scoped because `picEmail` is private user data.
 
+## Medication reminders
+
+Medication reminders are stored under `users/{uid}/medicineReminders/{reminderId}`. Each reminder occurrence has its own document, with `status` (`pending` or `done`) as the persisted source of truth and `doneAt` set when the dose is confirmed.
+
+The app also tries to mirror saved reminders into Google Calendar when the account is connected, including the patient email and the PIC email when available.
+
+## Cloud Functions
+
+A scheduled Firebase Cloud Function sends reminder emails automatically using the data in Firestore. See [functions/README.md](functions/README.md) for the required SMTP environment variables and deployment steps.
+
 ## Run locally
 
 ```bash

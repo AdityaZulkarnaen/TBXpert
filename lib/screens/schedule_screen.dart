@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../models/medicine_reminder.dart';
+import '../services/reminder_service.dart';
 import '../services/reminder_store.dart';
 
 const Color _primary = Color(0xFF088395);
@@ -19,15 +23,47 @@ class ScheduleScreen extends StatefulWidget {
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
   final ReminderStore _reminderStore = ReminderStore.instance;
+  final ReminderService _reminderService = ReminderService.instance;
+  StreamSubscription<List<MedicineReminder>>? _reminderSub;
 
   static const double _uiScale = 1.2;
 
   late DateTime _selectedDate;
+  bool _loadingReminders = true;
 
   @override
   void initState() {
     super.initState();
     _selectedDate = _startOfDay(DateTime.now());
+    _bindReminders();
+  }
+
+  void _bindReminders() {
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      setState(() => _loadingReminders = false);
+      _reminderStore.replaceAll(const []);
+      return;
+    }
+
+    _reminderSub?.cancel();
+    _reminderSub = _reminderService.watchReminders(user.uid).listen(
+      (items) {
+        if (!mounted) return;
+        setState(() => _loadingReminders = false);
+        _reminderStore.replaceAll(items);
+      },
+      onError: (_) {
+        if (!mounted) return;
+        setState(() => _loadingReminders = false);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _reminderSub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -50,32 +86,34 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(_s(20), _s(12), _s(20), _s(24)),
-        child: ValueListenableBuilder<List<MedicineReminder>>(
-          valueListenable: _reminderStore.reminders,
-          builder: (context, reminders, _) {
-            final DateTime monthAnchor =
-                DateTime(_selectedDate.year, _selectedDate.month, 1);
-            final List<_ScheduleDay> days =
-                _buildWeekDays(reminders, _selectedDate);
+        child: _loadingReminders
+            ? const Center(child: Padding(padding: EdgeInsets.only(top: 64), child: CircularProgressIndicator()))
+            : ValueListenableBuilder<List<MedicineReminder>>(
+                valueListenable: _reminderStore.reminders,
+                builder: (context, reminders, _) {
+                  final DateTime monthAnchor =
+                      DateTime(_selectedDate.year, _selectedDate.month, 1);
+                  final List<_ScheduleDay> days =
+                      _buildWeekDays(reminders, _selectedDate);
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildCalendarHeader(monthAnchor),
-                SizedBox(height: _s(12)),
-                _buildCalendarCard(monthAnchor, reminders),
-                SizedBox(height: _s(18)),
-                _buildMonthlyReminderHeader(),
-                SizedBox(height: _s(12)),
-                for (final day in days) ...[
-                  _buildDayCard(day),
-                  SizedBox(height: _s(12)),
-                ],
-                if (days.isEmpty) _buildEmptyCard(),
-              ],
-            );
-          },
-        ),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildCalendarHeader(monthAnchor),
+                      SizedBox(height: _s(12)),
+                      _buildCalendarCard(monthAnchor, reminders),
+                      SizedBox(height: _s(18)),
+                      _buildMonthlyReminderHeader(),
+                      SizedBox(height: _s(12)),
+                      for (final day in days) ...[
+                        _buildDayCard(day),
+                        SizedBox(height: _s(12)),
+                      ],
+                      if (days.isEmpty) _buildEmptyCard(),
+                    ],
+                  );
+                },
+              ),
       ),
     );
   }
@@ -365,6 +403,22 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                SizedBox(height: _s(4)),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: _s(8), vertical: _s(3)),
+                  decoration: BoxDecoration(
+                    color: item.isDone ? _primary.withValues(alpha: 0.12) : _background,
+                    borderRadius: BorderRadius.circular(_s(999)),
+                  ),
+                  child: Text(
+                    item.isDone ? 'Done' : 'Belum',
+                    style: TextStyle(
+                      fontSize: _s(9),
+                      fontWeight: FontWeight.w700,
+                      color: item.isDone ? _primaryDark : _textMuted,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -505,6 +559,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               time: reminder.time,
               title: reminder.name,
               subtitle: '${reminder.doseLabel} - ${reminder.consumeLabel}',
+              isDone: reminder.isDone,
             ),
           )
           .toList();
@@ -559,11 +614,13 @@ class _ScheduleItem {
   final String time;
   final String title;
   final String subtitle;
+  final bool isDone;
 
   const _ScheduleItem({
     required this.time,
     required this.title,
     required this.subtitle,
+    required this.isDone,
   });
 }
 

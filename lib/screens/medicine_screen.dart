@@ -1,10 +1,15 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../models/medicine_reminder.dart';
+import '../services/google_calendar_service.dart';
+import '../services/reminder_service.dart';
+import '../services/reminder_store.dart';
+import '../services/user_profile_service.dart';
 import 'add_reminder_screen.dart';
 import 'schedule_screen.dart';
-import '../services/google_calendar_service.dart';
-import '../services/reminder_store.dart';
 
 const Color _primary = Color(0xFF0E7C8E);
 const Color _primaryDark = Color(0xFF0A6B7A);
@@ -30,21 +35,12 @@ class _MedicineScreenState extends State<MedicineScreen> {
 
   late DateTime _selectedDate;
 
-  final List<MedicineReminder> _reminders = [
-    MedicineReminder(
-      date: DateTime(2026, 5, 12),
-      time: '08:00',
-      name: 'Paracetamol',
-      dose: '1',
-      doseUnit: 'Tablet',
-      beforeMeal: false,
-      afterMeal: true,
-      doneAt: null,
-    ),
-  ];
-
   final GoogleCalendarService _calendarService = GoogleCalendarService.instance;
+  final ReminderService _reminderService = ReminderService.instance;
   final ReminderStore _reminderStore = ReminderStore.instance;
+  final List<MedicineReminder> _reminders = <MedicineReminder>[];
+  StreamSubscription<List<MedicineReminder>>? _reminderSub;
+  bool _loadingReminders = true;
 
   @override
   void initState() {
@@ -56,13 +52,43 @@ class _MedicineScreenState extends State<MedicineScreen> {
       (i) => DateTime(_baseDate.year, _baseDate.month, _baseDate.day + i),
     );
     _selectedDate = today;
-    if (_reminderStore.reminders.value.isEmpty) {
-      _reminderStore.setReminders(_reminders);
-    } else {
-      _reminders
-        ..clear()
-        ..addAll(_reminderStore.reminders.value);
+    _bindReminders();
+  }
+
+  void _bindReminders() {
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      setState(() {
+        _loadingReminders = false;
+        _reminders.clear();
+      });
+      _reminderStore.replaceAll(_reminders);
+      return;
     }
+
+    _reminderSub?.cancel();
+    _reminderSub = _reminderService.watchReminders(user.uid).listen(
+      (items) {
+        if (!mounted) return;
+        setState(() {
+          _loadingReminders = false;
+          _reminders
+            ..clear()
+            ..addAll(items);
+        });
+        _reminderStore.replaceAll(_reminders);
+      },
+      onError: (_) {
+        if (!mounted) return;
+        setState(() => _loadingReminders = false);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _reminderSub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -76,33 +102,36 @@ class _MedicineScreenState extends State<MedicineScreen> {
       bottom: false,
       child: Stack(
         children: [
-          SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(_s(20), _s(12), _s(20), _s(140)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildProfileCard(),
-                SizedBox(height: _s(18)),
-                _buildWelcome(),
-                SizedBox(height: _s(16)),
-                _buildProgressCard(),
-                SizedBox(height: _s(18)),
-                Text(
-                  "Today's reminder",
-                  style: TextStyle(
-                    fontSize: _s(18),
-                    fontWeight: FontWeight.w600,
-                    color: _textDark,
+          if (_loadingReminders)
+            const Center(child: CircularProgressIndicator())
+          else
+            SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(_s(20), _s(12), _s(20), _s(140)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildProfileCard(),
+                  SizedBox(height: _s(18)),
+                  _buildWelcome(),
+                  SizedBox(height: _s(16)),
+                  _buildProgressCard(),
+                  SizedBox(height: _s(18)),
+                  Text(
+                    "Today's reminder",
+                    style: TextStyle(
+                      fontSize: _s(18),
+                      fontWeight: FontWeight.w600,
+                      color: _textDark,
+                    ),
                   ),
-                ),
-                SizedBox(height: _s(12)),
-                for (int i = 0; i < dailyReminders.length; i++) ...[
-                  _buildReminderCard(dailyReminders[i]),
                   SizedBox(height: _s(12)),
+                  for (int i = 0; i < dailyReminders.length; i++) ...[
+                    _buildReminderCard(dailyReminders[i]),
+                    SizedBox(height: _s(12)),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
           Positioned(
             right: _s(20),
             bottom: _s(84) + bottomInset,
@@ -120,9 +149,25 @@ class _MedicineScreenState extends State<MedicineScreen> {
       ),
     );
     if (reminders == null || reminders.isEmpty) return;
-    setState(() => _reminders.addAll(reminders));
-    _reminderStore.setReminders(_reminders);
-    await _syncRemindersToCalendar(reminders);
+
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      final List<MedicineReminder> saved = await _reminderService.saveReminders(
+        uid: user.uid,
+        reminders: reminders,
+      );
+      _reminderStore.addAll(saved);
+      await _syncRemindersToCalendar(saved);
+    } catch (error, stackTrace) {
+      debugPrint('Failed to save reminder: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save reminder: $error')),
+      );
+    }
   }
 
   void _openSchedule() {
@@ -141,7 +186,17 @@ class _MedicineScreenState extends State<MedicineScreen> {
       return;
     }
     try {
-      await _calendarService.insertReminders(reminders);
+      final User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+      final profile = await UserProfileService.instance.fetchProfile(user.uid);
+      final List<String> attendeeEmails = [
+        if ((user.email ?? '').trim().isNotEmpty) user.email!.trim(),
+        if ((profile?.picEmail ?? '').trim().isNotEmpty) profile!.picEmail!.trim(),
+      ];
+      await _calendarService.insertReminders(
+        reminders,
+        attendeeEmails: attendeeEmails,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Reminder synced to Google Calendar.')),
@@ -403,7 +458,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
   }
 
   Widget _buildReminderCard(MedicineReminder reminder) {
-    final bool isDone = reminder.doneAt != null;
+    final bool isDone = reminder.isDone;
 
     return Container(
       padding: EdgeInsets.fromLTRB(_s(14), _s(12), _s(14), _s(12)),
@@ -556,7 +611,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
   }
 
   Future<void> _confirmConsume(MedicineReminder reminder) async {
-    if (reminder.doneAt != null) return;
+    if (reminder.isDone) return;
 
     final bool? confirmed = await showDialog<bool>(
       context: context,
@@ -583,12 +638,20 @@ class _MedicineScreenState extends State<MedicineScreen> {
     if (confirmed != true) return;
     final String doneAt = _formatTime(TimeOfDay.now());
     final int index = _reminders.indexOf(reminder);
-    if (index == -1) return;
+    if (index == -1 || reminder.id == null) return;
 
     setState(() {
-      _reminders[index] = reminder.copyWith(doneAt: doneAt);
+      _reminders[index] = reminder.copyWith(status: 'done', doneAt: doneAt);
     });
-    _reminderStore.setReminders(_reminders);
+    _reminderStore.replaceAll(_reminders);
+
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    await _reminderService.markDone(
+      uid: user.uid,
+      reminderId: reminder.id!,
+      doneAt: doneAt,
+    );
   }
 
   double _s(double value) => value * _uiScale;

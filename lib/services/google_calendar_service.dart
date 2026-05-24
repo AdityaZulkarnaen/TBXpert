@@ -99,12 +99,22 @@ class GoogleCalendarService {
         .toList();
   }
 
-  Future<void> insertReminders(List<MedicineReminder> reminders) async {
+  Future<void> insertReminders(
+    List<MedicineReminder> reminders, {
+    List<String> attendeeEmails = const [],
+  }) async {
     if (reminders.isEmpty) return;
     final calendar.CalendarApi? api = await _getCalendarApi();
     if (api == null) {
       throw StateError('Google Calendar is not connected.');
     }
+
+    final List<calendar.EventAttendee> attendees = attendeeEmails
+        .map((email) => email.trim())
+        .where((email) => email.isNotEmpty)
+        .toSet()
+        .map((email) => calendar.EventAttendee(email: email))
+        .toList();
 
     for (final reminder in reminders) {
       final DateTime start = _combineDateTime(reminder.date, reminder.time);
@@ -112,6 +122,7 @@ class GoogleCalendarService {
       final event = calendar.Event(
         summary: reminder.name,
         description: '${reminder.doseLabel} - ${reminder.consumeLabel}',
+        attendees: attendees.isEmpty ? null : attendees,
         start: calendar.EventDateTime(
           dateTime: start,
           timeZone: start.timeZoneName,
@@ -121,7 +132,11 @@ class GoogleCalendarService {
           timeZone: end.timeZoneName,
         ),
       );
-      await api.events.insert(event, 'primary');
+      await api.events.insert(
+        event,
+        'primary',
+        sendUpdates: attendees.isEmpty ? 'none' : 'all',
+      );
     }
   }
 
