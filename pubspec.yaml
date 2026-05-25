@@ -69,6 +69,7 @@ dependencies:
   # Opens the mail composer (Gmail) to the linked PIC's email address.
   url_launcher: ^6.3.0
 
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
