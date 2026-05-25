@@ -45,7 +45,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
               // Hero image pinned to the top, fading into the white content.
               Positioned(
-                top:160,
+                top: 160,
                 left: 0,
                 right: 0,
                 child: SizedBox(

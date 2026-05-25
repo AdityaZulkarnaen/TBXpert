@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/medicine_reminder.dart';
 import '../services/reminder_service.dart';
 import '../services/reminder_store.dart';
+import '../utils/reminder_calendar.dart';
 
 const Color _primary = Color(0xFF088395);
 const Color _primaryDark = Color(0xFF09637E);
@@ -504,8 +505,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(shown.length, (index) {
         final MedicineReminder reminder = shown[index];
-        final bool done = reminder.doneAt != null;
-        final Color fillColor = done ? _primary : _textMuted.withValues(alpha: 0.7);
+        final Color fillColor = reminderCalendarDotColor(reminder);
 
         return Container(
           width: _s(4),
