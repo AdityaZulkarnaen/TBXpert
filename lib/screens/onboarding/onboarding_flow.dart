@@ -299,7 +299,7 @@ class _RolePage extends StatelessWidget {
                     fit: BoxFit.contain,
                   ),
                 ),
-                const Spacer(flex: 3),
+                const Spacer(flex: 6),
               ],
             ),
             Positioned(

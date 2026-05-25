@@ -59,11 +59,12 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildScheduleChip('Everyday'),
-                        _buildScheduleChip('Weekly'),
-                        _buildScheduleChip('Monthly'),
+                        Expanded(child: _buildScheduleChip('Everyday')),
+                        SizedBox(width: _s(10)),
+                        Expanded(child: _buildScheduleChip('Weekly')),
+                        SizedBox(width: _s(10)),
+                        Expanded(child: _buildScheduleChip('Monthly')),
                       ],
                     ),
                     SizedBox(height: _s(18)),
@@ -226,7 +227,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     return GestureDetector(
       onTap: () => setState(() => _schedule = label),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: _s(24), vertical: _s(8)),
+        padding: EdgeInsets.symmetric(horizontal: _s(8), vertical: _s(8)),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           gradient: active
               ? const LinearGradient(
@@ -239,12 +241,16 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                 ),
           borderRadius: BorderRadius.circular(_s(18)),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: _s(16),
-            fontWeight: FontWeight.w600,
-            color: active ? Colors.white : _textDark,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: _s(16),
+              fontWeight: FontWeight.w600,
+              color: active ? Colors.white : _textDark,
+            ),
           ),
         ),
       ),
