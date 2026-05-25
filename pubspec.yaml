@@ -77,6 +77,22 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
 
+  # Generates the native launch splash (Android incl. 12+, and iOS) so it shows
+  # the TBXpert logo instead of the default Flutter launcher icon.
+  flutter_native_splash: ^2.4.1
+
+# Native splash configuration. Regenerate after changes with:
+#   dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#EBF4F6"
+  image: assets/icon/Logo.png
+  android_12:
+    image: assets/icon/Logo.png
+    icon_background_color: "#EBF4F6"
+  android: true
+  ios: true
+  web: false
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
