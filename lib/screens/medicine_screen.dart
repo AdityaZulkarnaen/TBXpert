@@ -435,19 +435,30 @@ class _MedicineScreenState extends State<MedicineScreen> {
                   ),
                 ),
                 SizedBox(height: _s(10)),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(_weekDates.length, (index) {
-                    final DateTime date = _weekDates[index];
-                    final bool selected = _isSameDay(date, _selectedDate);
-                    return _DayPill(
-                      label: _weekDayLabel(date.weekday),
-                      day: date.day.toString().padLeft(2, '0'),
-                      selected: selected,
-                      scale: _uiScale,
-                      onTap: () => setState(() => _selectedDate = date),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const int dayCount = 7;
+                    final double gap = _s(4);
+                    final double pillWidth =
+                        ((constraints.maxWidth - gap * (dayCount - 1)) /
+                                dayCount)
+                            .clamp(0.0, _s(38));
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(_weekDates.length, (index) {
+                        final DateTime date = _weekDates[index];
+                        final bool selected = _isSameDay(date, _selectedDate);
+                        return _DayPill(
+                          label: _weekDayLabel(date.weekday),
+                          day: date.day.toString().padLeft(2, '0'),
+                          selected: selected,
+                          scale: _uiScale,
+                          width: pillWidth,
+                          onTap: () => setState(() => _selectedDate = date),
+                        );
+                      }),
                     );
-                  }),
+                  },
                 ),
               ],
             ),
@@ -690,12 +701,14 @@ class _DayPill extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final double scale;
+  final double width;
 
   const _DayPill({
     required this.label,
     required this.day,
     required this.onTap,
     required this.scale,
+    required this.width,
     this.selected = false,
   });
 
@@ -707,7 +720,7 @@ class _DayPill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: _s(38),
+        width: width,
         padding: EdgeInsets.symmetric(vertical: _s(8)),
         decoration: BoxDecoration(
           color: background,

@@ -124,12 +124,10 @@ class GoogleCalendarService {
         description: '${reminder.doseLabel} - ${reminder.consumeLabel}',
         attendees: attendees.isEmpty ? null : attendees,
         start: calendar.EventDateTime(
-          dateTime: start,
-          timeZone: start.timeZoneName,
+          dateTime: start.toLocal(),
         ),
         end: calendar.EventDateTime(
-          dateTime: end,
-          timeZone: end.timeZoneName,
+          dateTime: end.toLocal(),
         ),
       );
       await api.events.insert(
