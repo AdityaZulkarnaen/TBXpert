@@ -41,6 +41,43 @@ class UserProfileService {
     );
   }
 
+  /// Stores the full Person In Contact details on the user's profile.
+  Future<void> updatePic({
+    required String uid,
+    required String picName,
+    required String picEmail,
+    required String picRelation,
+    required String picStartTime,
+    required String picEndTime,
+  }) async {
+    await _usersCollection.doc(uid).set(
+      <String, dynamic>{
+        'picName': picName.trim(),
+        'picEmail': picEmail.trim(),
+        'picRelation': picRelation.trim(),
+        'picStartTime': picStartTime.trim(),
+        'picEndTime': picEndTime.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+  }
+
+  /// Removes the linked Person In Contact from the user's profile.
+  Future<void> clearPic(String uid) async {
+    await _usersCollection.doc(uid).set(
+      <String, dynamic>{
+        'picName': FieldValue.delete(),
+        'picEmail': FieldValue.delete(),
+        'picRelation': FieldValue.delete(),
+        'picStartTime': FieldValue.delete(),
+        'picEndTime': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+  }
+
   Future<UserProfile?> fetchProfile(String uid) async {
     final snapshot = await _usersCollection.doc(uid).get();
     final data = snapshot.data();

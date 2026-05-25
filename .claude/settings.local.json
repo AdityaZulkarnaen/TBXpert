@@ -13,7 +13,8 @@
       "PowerShell(flutter analyze lib/screens/consult_screen.dart)",
       "Bash(file assets/icon/Logo.png)",
       "Bash(python -c \"from PIL import Image; print\\(Image.open\\('assets/icon/Logo.png'\\).size\\)\")",
-      "Bash(powershell -NoProfile -Command 'Add-Type -AssemblyName System.Drawing; $img=[System.Drawing.Image]::FromFile\\('\\\\''d:\\\\coding\\\\tbxpert\\\\assets\\\\icon\\\\Logo.png'\\\\''\\); Write-Output \"$\\($img.Width\\)x$\\($img.Height\\)\"; $img.Dispose\\(\\)')"
+      "Bash(powershell -NoProfile -Command 'Add-Type -AssemblyName System.Drawing; $img=[System.Drawing.Image]::FromFile\\('\\\\''d:\\\\coding\\\\tbxpert\\\\assets\\\\icon\\\\Logo.png'\\\\''\\); Write-Output \"$\\($img.Width\\)x$\\($img.Height\\)\"; $img.Dispose\\(\\)')",
+      "Bash(flutter clean *)"
     ]
   }
 }

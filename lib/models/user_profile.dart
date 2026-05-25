@@ -6,6 +6,10 @@ class UserProfile {
   final String email;
   final String provider;
   final String? picEmail;
+  final String? picName;
+  final String? picRelation;
+  final String? picStartTime;
+  final String? picEndTime;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -15,9 +19,16 @@ class UserProfile {
     required this.email,
     required this.provider,
     this.picEmail,
+    this.picName,
+    this.picRelation,
+    this.picStartTime,
+    this.picEndTime,
     this.createdAt,
     this.updatedAt,
   });
+
+  /// A Person In Contact is linked once we have at least their email.
+  bool get hasPic => (picEmail ?? '').trim().isNotEmpty;
 
   factory UserProfile.fromMap(String uid, Map<String, dynamic> data) {
     return UserProfile(
@@ -26,6 +37,10 @@ class UserProfile {
       email: data['email'] as String? ?? '',
       provider: data['provider'] as String? ?? 'email',
       picEmail: data['picEmail'] as String?,
+      picName: data['picName'] as String?,
+      picRelation: data['picRelation'] as String?,
+      picStartTime: data['picStartTime'] as String?,
+      picEndTime: data['picEndTime'] as String?,
       createdAt: _toDateTime(data['createdAt']),
       updatedAt: _toDateTime(data['updatedAt']),
     );
@@ -38,6 +53,10 @@ class UserProfile {
       'email': email,
       'provider': provider,
       if (picEmail != null) 'picEmail': picEmail,
+      if (picName != null) 'picName': picName,
+      if (picRelation != null) 'picRelation': picRelation,
+      if (picStartTime != null) 'picStartTime': picStartTime,
+      if (picEndTime != null) 'picEndTime': picEndTime,
       'createdAt': createdAt ?? FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -48,6 +67,10 @@ class UserProfile {
     String? email,
     String? provider,
     String? picEmail,
+    String? picName,
+    String? picRelation,
+    String? picStartTime,
+    String? picEndTime,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -57,6 +80,10 @@ class UserProfile {
       email: email ?? this.email,
       provider: provider ?? this.provider,
       picEmail: picEmail ?? this.picEmail,
+      picName: picName ?? this.picName,
+      picRelation: picRelation ?? this.picRelation,
+      picStartTime: picStartTime ?? this.picStartTime,
+      picEndTime: picEndTime ?? this.picEndTime,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

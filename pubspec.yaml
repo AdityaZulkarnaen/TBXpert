@@ -66,6 +66,9 @@ dependencies:
   # Loads the Gemini API key from a gitignored .env file at runtime.
   flutter_dotenv: ^5.1.0
 
+  # Opens the mail composer (Gmail) to the linked PIC's email address.
+  url_launcher: ^6.3.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
