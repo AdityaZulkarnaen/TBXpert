@@ -90,6 +90,13 @@ class ReminderService {
     );
   }
 
+  Future<void> deleteReminder({
+    required String uid,
+    required String reminderId,
+  }) async {
+    await _collection(uid).doc(reminderId).delete();
+  }
+
   Future<void> markPending({
     required String uid,
     required String reminderId,
