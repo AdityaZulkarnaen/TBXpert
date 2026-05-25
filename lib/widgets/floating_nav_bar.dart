@@ -35,12 +35,14 @@ class FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
-
+    // SafeArea already reserves the bottom inset (gesture/navigation bar), so
+    // we only add a small visual gap on top of it. Adding the inset again here
+    // double-counts it and leaves a large empty strip below the bar on phones
+    // with a tall gesture inset.
     return SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 12 + bottomInset),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: _barColor,
