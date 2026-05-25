@@ -423,9 +423,90 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ],
             ),
           ),
+          if (item.id != null) ...[
+            SizedBox(width: _s(8)),
+            GestureDetector(
+              onTap: () => _confirmDeleteReminder(item),
+              child: Padding(
+                padding: EdgeInsets.all(_s(4)),
+                child: Icon(
+                  Icons.delete_outline,
+                  size: _s(18),
+                  color: const Color(0xFFD7625B),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDeleteReminder(_ScheduleItem item) async {
+    final String? reminderId = item.id;
+    if (reminderId == null) return;
+
+    final bool confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(_s(16)),
+            ),
+            title: Text(
+              'Hapus reminder?',
+              style: TextStyle(
+                fontSize: _s(16),
+                fontWeight: FontWeight.w700,
+                color: _textDark,
+              ),
+            ),
+            content: Text(
+              'Reminder "${item.title}" pukul ${item.time} akan dihapus.',
+              style: TextStyle(fontSize: _s(13), color: _textMuted),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(
+                  'Batal',
+                  style: TextStyle(color: _textMuted, fontWeight: FontWeight.w600),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text(
+                  'Hapus',
+                  style: TextStyle(
+                    color: Color(0xFFD7625B),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+
+    if (!confirmed) return;
+
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      await _reminderService.deleteReminder(
+        uid: user.uid,
+        reminderId: reminderId,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reminder dihapus.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal menghapus reminder.')),
+      );
+    }
   }
 
   List<_CalendarCell> _buildMonthCells(DateTime month) {
@@ -556,6 +637,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       final List<_ScheduleItem> items = dayReminders
           .map(
             (reminder) => _ScheduleItem(
+              id: reminder.id,
               time: reminder.time,
               title: reminder.name,
               subtitle: '${reminder.doseLabel} - ${reminder.consumeLabel}',
@@ -611,12 +693,14 @@ class _ScheduleDay {
 }
 
 class _ScheduleItem {
+  final String? id;
   final String time;
   final String title;
   final String subtitle;
   final bool isDone;
 
   const _ScheduleItem({
+    required this.id,
     required this.time,
     required this.title,
     required this.subtitle,
