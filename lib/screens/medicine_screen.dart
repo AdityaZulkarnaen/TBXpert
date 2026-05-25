@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../models/medicine_reminder.dart';
+import '../models/user_profile.dart';
 import '../services/google_calendar_service.dart';
 import '../services/reminder_service.dart';
 import '../services/reminder_store.dart';
@@ -38,9 +39,12 @@ class _MedicineScreenState extends State<MedicineScreen> {
   final GoogleCalendarService _calendarService = GoogleCalendarService.instance;
   final ReminderService _reminderService = ReminderService.instance;
   final ReminderStore _reminderStore = ReminderStore.instance;
+  final UserProfileService _profileService = UserProfileService.instance;
   final List<MedicineReminder> _reminders = <MedicineReminder>[];
   StreamSubscription<List<MedicineReminder>>? _reminderSub;
+  StreamSubscription<UserProfile?>? _profileSub;
   bool _loadingReminders = true;
+  UserProfile? _profile;
 
   @override
   void initState() {
@@ -52,7 +56,21 @@ class _MedicineScreenState extends State<MedicineScreen> {
       (i) => DateTime(_baseDate.year, _baseDate.month, _baseDate.day + i),
     );
     _selectedDate = today;
+    _bindProfile();
     _bindReminders();
+  }
+
+  void _bindProfile() {
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    _profileSub?.cancel();
+    _profileSub = _profileService.watchProfile(user.uid).listen(
+      (profile) {
+        if (!mounted) return;
+        setState(() => _profile = profile);
+      },
+      onError: (_) {},
+    );
   }
 
   void _bindReminders() {
@@ -88,7 +106,16 @@ class _MedicineScreenState extends State<MedicineScreen> {
   @override
   void dispose() {
     _reminderSub?.cancel();
+    _profileSub?.cancel();
     super.dispose();
+  }
+
+  String get _displayName {
+    final String fromProfile = (_profile?.name ?? '').trim();
+    if (fromProfile.isNotEmpty) return fromProfile;
+    final String fromAuth =
+        (FirebaseAuth.instance.currentUser?.displayName ?? '').trim();
+    return fromAuth.isEmpty ? 'User' : fromAuth;
   }
 
   @override
@@ -212,6 +239,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
   }
 
   Widget _buildProfileCard() {
+    final String initial =
+        _displayName.isNotEmpty ? _displayName[0].toUpperCase() : 'U';
     return Container(
       padding: EdgeInsets.symmetric(horizontal: _s(16), vertical: _s(12)),
       decoration: BoxDecoration(
@@ -227,16 +256,31 @@ class _MedicineScreenState extends State<MedicineScreen> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: _s(22),
-            backgroundImage: NetworkImage(
-              'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop',
+          Container(
+            width: _s(44),
+            height: _s(44),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [Color(0xFF0E7C8E), Color(0xFF1FA0A5)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initial,
+              style: TextStyle(
+                fontSize: _s(18),
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
             ),
           ),
           SizedBox(width: _s(12)),
           Expanded(
             child: Text(
-              'Anna Maulana',
+              _displayName,
               style: TextStyle(
                 fontSize: _s(16),
                 fontWeight: FontWeight.w700,
@@ -256,7 +300,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Welcome, Anna.',
+          'Welcome, $_displayName.',
           style: TextStyle(
             fontSize: _s(20),
             fontWeight: FontWeight.w600,
