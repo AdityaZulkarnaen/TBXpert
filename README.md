@@ -31,6 +31,19 @@ flutter pub get
 flutter run
 ```
 
+To point the app at a custom TBC AI endpoint, pass it at run time:
+
+```bash
+flutter run --dart-define=TBC_API_URL=http://10.0.2.2:7860/predict
+```
+
+You can also pass the Hugging Face Space URL; it will be normalized to the
+`hf.space` endpoint automatically:
+
+```bash
+flutter run --dart-define=TBC_API_URL=https://huggingface.co/spaces/DImmmaas/TBC_AI
+```
+
 ## Tests
 
 ```bash

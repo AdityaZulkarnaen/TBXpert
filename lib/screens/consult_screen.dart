@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/chat_message.dart';
+import '../services/consult_request.dart';
 import '../services/consult_store.dart';
 import '../services/gemini_service.dart';
 
@@ -54,6 +55,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
   final ScrollController _scroll = ScrollController();
 
   StreamSubscription<List<ChatMessage>>? _sub;
+  StreamSubscription<String>? _requestSub;
   List<ChatMessage> _messages = const <ChatMessage>[];
   bool _sending = false;
 
@@ -65,11 +67,16 @@ class _ConsultScreenState extends State<ConsultScreen> {
       setState(() => _messages = msgs);
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
     });
+    _requestSub = ConsultRequest.instance.stream.listen((text) {
+      if (!mounted) return;
+      _send(text);
+    });
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _requestSub?.cancel();
     _input.dispose();
     _scroll.dispose();
     super.dispose();

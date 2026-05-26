@@ -63,6 +63,20 @@ class UserProfileService {
     );
   }
 
+  Future<void> updateMedicationStreak({
+    required String uid,
+    required int streak,
+  }) async {
+    await _usersCollection.doc(uid).set(
+      <String, dynamic>{
+        'medicationStreak': streak,
+        'medicationStreakUpdatedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+  }
+
   /// Removes the linked Person In Contact from the user's profile.
   Future<void> clearPic(String uid) async {
     await _usersCollection.doc(uid).set(

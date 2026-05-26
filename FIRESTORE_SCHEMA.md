@@ -9,6 +9,8 @@ Recommended user profile document: `users/{uid}`
   "email": "user@example.com",
   "provider": "email|google",
   "picEmail": "caregiver@example.com",
+  "medicationStreak": 5,
+  "medicationStreakUpdatedAt": "server timestamp",
   "createdAt": "server timestamp",
   "updatedAt": "server timestamp"
 }
@@ -17,6 +19,8 @@ Recommended user profile document: `users/{uid}`
 Notes:
 
 - `picEmail` is optional and only written when the user links a caregiver.
+- `medicationStreak` stores the consecutive on-time medication days.
+- `medicationStreakUpdatedAt` tracks the last streak sync time.
 - The onboarding role is client-only and is used only for routing after onboarding.
 - Existing documents without `picEmail` remain valid.
 - Keep access rules owner-scoped so the profile stays private to the authenticated user.

@@ -30,6 +30,9 @@ class _MedicineScreenState extends State<MedicineScreen> {
     return DateTime(date.year, date.month, date.day);
   }
 
+  static const int _onTimeWindowMinutes = 60;
+  static const int _earlyCheckinWindowMinutes = 15;
+
   late DateTime _baseDate;
   late List<DateTime> _weekDates;
   static const double _uiScale = 1.15;
@@ -45,6 +48,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
   StreamSubscription<UserProfile?>? _profileSub;
   bool _loadingReminders = true;
   UserProfile? _profile;
+  int _streakCount = 0;
 
   @override
   void initState() {
@@ -67,7 +71,12 @@ class _MedicineScreenState extends State<MedicineScreen> {
     _profileSub = _profileService.watchProfile(user.uid).listen(
       (profile) {
         if (!mounted) return;
-        setState(() => _profile = profile);
+        setState(() {
+          _profile = profile;
+          if (_reminders.isEmpty && profile?.medicationStreak != null) {
+            _streakCount = profile!.medicationStreak!;
+          }
+        });
       },
       onError: (_) {},
     );
@@ -88,13 +97,16 @@ class _MedicineScreenState extends State<MedicineScreen> {
     _reminderSub = _reminderService.watchReminders(user.uid).listen(
       (items) {
         if (!mounted) return;
+        final List<MedicineReminder> sorted = List.of(items);
         setState(() {
           _loadingReminders = false;
           _reminders
             ..clear()
-            ..addAll(items);
+            ..addAll(sorted);
+          _streakCount = _calculateOnTimeStreak();
         });
         _reminderStore.replaceAll(_reminders);
+        _syncStreakToProfile(_streakCount);
       },
       onError: (_) {
         if (!mounted) return;
@@ -122,8 +134,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
   Widget build(BuildContext context) {
     final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
     final List<MedicineReminder> dailyReminders = _reminders
-      .where((reminder) => _isSameDay(reminder.date, _selectedDate))
-      .toList();
+        .where((reminder) => _isSameDay(reminder.date, _selectedDate))
+        .toList();
 
     return SafeArea(
       bottom: false,
@@ -185,7 +197,13 @@ class _MedicineScreenState extends State<MedicineScreen> {
         uid: user.uid,
         reminders: reminders,
       );
+      if (!mounted) return;
+      setState(() {
+        _reminders.addAll(saved);
+        _streakCount = _calculateOnTimeStreak();
+      });
       _reminderStore.addAll(saved);
+      _syncStreakToProfile(_streakCount);
       await _syncRemindersToCalendar(saved);
     } catch (error, stackTrace) {
       debugPrint('Failed to save reminder: $error');
@@ -203,7 +221,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
     );
   }
 
-  Future<void> _syncRemindersToCalendar(List<MedicineReminder> reminders) async {
+  Future<void> _syncRemindersToCalendar(
+      List<MedicineReminder> reminders) async {
     final bool signedIn = await _calendarService.ensureSignedIn();
     if (!signedIn) {
       if (!mounted) return;
@@ -218,7 +237,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
       final profile = await UserProfileService.instance.fetchProfile(user.uid);
       final List<String> attendeeEmails = [
         if ((user.email ?? '').trim().isNotEmpty) user.email!.trim(),
-        if ((profile?.picEmail ?? '').trim().isNotEmpty) profile!.picEmail!.trim(),
+        if ((profile?.picEmail ?? '').trim().isNotEmpty)
+          profile!.picEmail!.trim(),
       ];
       await _calendarService.insertReminders(
         reminders,
@@ -289,7 +309,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
             ),
           ),
           SizedBox(width: _s(12)),
-          Icon(Icons.notifications_none_rounded, color: _textDark, size: _s(24)),
+          Icon(Icons.notifications_none_rounded,
+              color: _textDark, size: _s(24)),
         ],
       ),
     );
@@ -321,6 +342,11 @@ class _MedicineScreenState extends State<MedicineScreen> {
   }
 
   Widget _buildProgressCard() {
+    final int streakDays = _streakCount;
+    final _DueStats dueStats = _calculateDueStats(_selectedDate);
+    final double progress =
+        dueStats.total == 0 ? 0.0 : dueStats.onTime / dueStats.total;
+
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -337,116 +363,118 @@ class _MedicineScreenState extends State<MedicineScreen> {
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: _s(100),
-                  padding: EdgeInsets.symmetric(vertical: _s(10)),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(_s(14)),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.local_fire_department,
-                        color: Color(0xFFF4B73F),
-                        size: _s(48),
-                      ),
-                      SizedBox(height: _s(0)),
-                      Text(
-                        '7 weeks',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: _s(14),
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black,
+                children: [
+                  Container(
+                    width: _s(100),
+                    padding: EdgeInsets.symmetric(vertical: _s(10)),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(_s(14)),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.local_fire_department,
+                          color: Color(0xFFF4B73F),
+                          size: _s(48),
                         ),
-                      ),
-                      Text(
-                        'Steps streak',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: _s(10),
-                          fontWeight: FontWeight.w400,
-                          color: Color(0xFF434652),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(width: _s(14)),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '24',
-                            style: TextStyle(
-                              fontSize: _s(24),
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
+                        SizedBox(height: _s(0)),
+                        Text(
+                          '$streakDays days',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: _s(14),
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black,
                           ),
-                          SizedBox(width: _s(4)),
-                          Text(
-                            '/ 180',
-                            style: TextStyle(
-                              fontSize: _s(16),
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: _s(8)),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(_s(8)),
-                        child: LinearProgressIndicator(
-                          value: 24 / 180,
-                          minHeight: _s(18),
-                          backgroundColor: Colors.white.withValues(alpha: 0.35),
-                          valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                         ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "You're on the right track",
-                                  style: TextStyle(
-                                    fontSize: _s(12),
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
+                        Text(
+                          'Medication streak',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: _s(10),
+                            fontWeight: FontWeight.w400,
+                            color: Color(0xFF434652),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: _s(14)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${dueStats.onTime}',
+                              style: TextStyle(
+                                fontSize: _s(24),
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(width: _s(4)),
+                            Text(
+                              '/ ${dueStats.total}',
+                              style: TextStyle(
+                                fontSize: _s(16),
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: _s(8)),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(_s(8)),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: _s(18),
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.35),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                                Colors.white),
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Completed doses',
+                                    style: TextStyle(
+                                      fontSize: _s(12),
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(height: _s(4)),
-                                Text(
-                                  'Complete all medicine steps to help you',
-                                  style: TextStyle(
-                                    fontSize: _s(11),
-                                    color: Colors.white70,
+                                  SizedBox(height: _s(4)),
+                                  Text(
+                                    'Complete every dose to finish today\'s plan.',
+                                    style: TextStyle(
+                                      fontSize: _s(11),
+                                      color: Colors.white70,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             ),
           ),
           Padding(
@@ -461,7 +489,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
                     children: [
                       Text(
                         'May 2026',
-                        style: TextStyle(fontSize: _s(12), color: Colors.white70),
+                        style:
+                            TextStyle(fontSize: _s(12), color: Colors.white70),
                       ),
                       Container(
                         width: _s(28),
@@ -582,6 +611,11 @@ class _MedicineScreenState extends State<MedicineScreen> {
                   ],
                 ),
               ),
+              if (isDone) ...[
+                SizedBox(width: _s(8)),
+                _buildTimingBadge(_timingStatus(reminder)),
+              ],
+              SizedBox(width: _s(8)),
               GestureDetector(
                 onTap: () => _confirmConsume(reminder),
                 child: Container(
@@ -668,6 +702,60 @@ class _MedicineScreenState extends State<MedicineScreen> {
   Future<void> _confirmConsume(MedicineReminder reminder) async {
     if (reminder.isDone) return;
 
+    final DateTime now = DateTime.now();
+    final DateTime dueAt = _dueAt(reminder);
+    if (now.isBefore(dueAt)) {
+      final int minutesEarly = dueAt.difference(now).inMinutes;
+      if (minutesEarly > _earlyCheckinWindowMinutes) {
+        final TimeOfDay scheduled = TimeOfDay.fromDateTime(dueAt);
+        await showDialog<void>(
+          context: context,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Belum waktunya'),
+              content: Text(
+                'Jadwal obat ini pukul ${_formatTime(scheduled)}. '
+                'Anda baru bisa menandai maksimal '
+                '$_earlyCheckinWindowMinutes menit sebelum jadwal.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('OK'),
+                ),
+              ],
+            );
+          },
+        );
+        return;
+      }
+      final TimeOfDay scheduled = TimeOfDay.fromDateTime(dueAt);
+      final bool? proceedEarly = await showDialog<bool>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Belum waktunya'),
+            content: Text(
+              'Jadwal obat ini pukul ${_formatTime(scheduled)}. '
+              'Anda masih terlalu cepat. Lanjutkan untuk menandai sekarang?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Kembali'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Lanjutkan'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (proceedEarly != true) return;
+    }
+
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
@@ -707,6 +795,104 @@ class _MedicineScreenState extends State<MedicineScreen> {
       reminderId: reminder.id!,
       doneAt: doneAt,
     );
+    setState(() => _streakCount = _calculateOnTimeStreak());
+    _syncStreakToProfile(_streakCount);
+  }
+
+  Future<void> _syncStreakToProfile(int streak) async {
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    if (_profile?.medicationStreak == streak) return;
+    try {
+      await _profileService.updateMedicationStreak(
+        uid: user.uid,
+        streak: streak,
+      );
+    } catch (_) {
+      // Ignore sync errors; UI still shows the local streak.
+    }
+  }
+
+  Widget _buildTimingBadge(_TimingStatus status) {
+    final Color bg = switch (status) {
+      _TimingStatus.early => const Color(0xFFE3F1FF),
+      _TimingStatus.onTime => const Color(0xFFDBF2EE),
+      _TimingStatus.late => const Color(0xFFFDE9E1),
+    };
+    final Color text = switch (status) {
+      _TimingStatus.early => const Color(0xFF2B5C9A),
+      _TimingStatus.onTime => const Color(0xFF0A6B7A),
+      _TimingStatus.late => const Color(0xFFB5532A),
+    };
+    final String label = switch (status) {
+      _TimingStatus.early => 'Early',
+      _TimingStatus.onTime => 'On time',
+      _TimingStatus.late => 'Late',
+    };
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: _s(8), vertical: _s(4)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(_s(10)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: _s(10),
+          fontWeight: FontWeight.w600,
+          color: text,
+        ),
+      ),
+    );
+  }
+
+  _DueStats _calculateDueStats(DateTime day) {
+    if (_reminders.isEmpty) return const _DueStats(0, 0);
+    final List<MedicineReminder> dayReminders = _reminders
+        .where((reminder) => _isSameDay(reminder.date, day))
+        .toList();
+    final int done = dayReminders.where((reminder) => reminder.isDone).length;
+    return _DueStats(done, dayReminders.length);
+  }
+
+  int _calculateOnTimeStreak() {
+    return _reminders.length;
+  }
+
+  bool _isOnTime(MedicineReminder reminder) {
+    if (!reminder.isDone) return false;
+    final DateTime? doneAt = _doneAt(reminder);
+    if (doneAt == null) return false;
+    final DateTime dueAt = _dueAt(reminder);
+    final int diff = doneAt.difference(dueAt).inMinutes.abs();
+    return diff <= _onTimeWindowMinutes;
+  }
+
+  _TimingStatus _timingStatus(MedicineReminder reminder) {
+    final DateTime? doneAt = _doneAt(reminder);
+    if (doneAt == null) return _TimingStatus.late;
+    final DateTime dueAt = _dueAt(reminder);
+    final int diff = doneAt.difference(dueAt).inMinutes;
+    if (diff < 0) return _TimingStatus.early;
+    if (diff <= _onTimeWindowMinutes) return _TimingStatus.onTime;
+    return _TimingStatus.late;
+  }
+
+  DateTime? _doneAt(MedicineReminder reminder) {
+    final String? doneAt = reminder.doneAt;
+    if (doneAt == null || doneAt.trim().isEmpty) return null;
+    return _combineDateTime(reminder.date, doneAt);
+  }
+
+  DateTime _dueAt(MedicineReminder reminder) {
+    return reminder.dueAt ?? _combineDateTime(reminder.date, reminder.time);
+  }
+
+  DateTime _combineDateTime(DateTime date, String time) {
+    final parts = time.split(':');
+    final int hour = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 0 : 0;
+    final int minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+    return DateTime(date.year, date.month, date.day, hour, minute);
   }
 
   double _s(double value) => value * _uiScale;
@@ -737,6 +923,15 @@ class _MedicineScreenState extends State<MedicineScreen> {
         return 'Sun';
     }
   }
+}
+
+enum _TimingStatus { early, onTime, late }
+
+class _DueStats {
+  final int onTime;
+  final int total;
+
+  const _DueStats(this.onTime, this.total);
 }
 
 class _DayPill extends StatelessWidget {

@@ -10,6 +10,8 @@ class UserProfile {
   final String? picRelation;
   final String? picStartTime;
   final String? picEndTime;
+  final int? medicationStreak;
+  final DateTime? medicationStreakUpdatedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -23,6 +25,8 @@ class UserProfile {
     this.picRelation,
     this.picStartTime,
     this.picEndTime,
+    this.medicationStreak,
+    this.medicationStreakUpdatedAt,
     this.createdAt,
     this.updatedAt,
   });
@@ -41,6 +45,8 @@ class UserProfile {
       picRelation: data['picRelation'] as String?,
       picStartTime: data['picStartTime'] as String?,
       picEndTime: data['picEndTime'] as String?,
+      medicationStreak: data['medicationStreak'] as int?,
+      medicationStreakUpdatedAt: _toDateTime(data['medicationStreakUpdatedAt']),
       createdAt: _toDateTime(data['createdAt']),
       updatedAt: _toDateTime(data['updatedAt']),
     );
@@ -57,6 +63,9 @@ class UserProfile {
       if (picRelation != null) 'picRelation': picRelation,
       if (picStartTime != null) 'picStartTime': picStartTime,
       if (picEndTime != null) 'picEndTime': picEndTime,
+      if (medicationStreak != null) 'medicationStreak': medicationStreak,
+      if (medicationStreakUpdatedAt != null)
+        'medicationStreakUpdatedAt': medicationStreakUpdatedAt,
       'createdAt': createdAt ?? FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -71,6 +80,8 @@ class UserProfile {
     String? picRelation,
     String? picStartTime,
     String? picEndTime,
+    int? medicationStreak,
+    DateTime? medicationStreakUpdatedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -84,6 +95,9 @@ class UserProfile {
       picRelation: picRelation ?? this.picRelation,
       picStartTime: picStartTime ?? this.picStartTime,
       picEndTime: picEndTime ?? this.picEndTime,
+      medicationStreak: medicationStreak ?? this.medicationStreak,
+      medicationStreakUpdatedAt:
+          medicationStreakUpdatedAt ?? this.medicationStreakUpdatedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

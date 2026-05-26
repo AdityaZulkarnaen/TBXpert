@@ -9,6 +9,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
 import '../services/api_service.dart';
+import '../services/consult_request.dart';
 import '../widgets/waveform.dart';
 import 'auth/auth_widgets.dart';
 
@@ -109,9 +110,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _result = null;
       });
 
-      _ampSub = _recorder
-          .onAmplitudeChanged(_sampleInterval)
-          .listen(_onAmplitude);
+      _ampSub =
+          _recorder.onAmplitudeChanged(_sampleInterval).listen(_onAmplitude);
 
       // Drives the visible timer and the hard auto-stop at the cap.
       _ticker = Timer.periodic(_sampleInterval, (_) {
@@ -290,6 +290,19 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _consultAboutResult() {
+    final result = _result;
+    if (result == null) return;
+    final score = result.tbScore.toStringAsFixed(1);
+    final status =
+        result.isPositive ? 'terindikasi TB' : 'tidak terindikasi TB';
+    final prompt = 'Hasil skrining batuk saya: $status. Skor TB: $score/100 '
+        '(0 tidak TB, 100 indikasi TB). Tolong jelaskan artinya, '
+        'seberapa serius, dan langkah selanjutnya yang disarankan.';
+    ConsultRequest.instance.submit(prompt);
+    widget.onConsult?.call();
+  }
+
   // ─────────────────────────────── build ───────────────────────────────────
 
   @override
@@ -323,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
               durationSeconds: (_elapsedMs / 1000).clamp(1, _maxSeconds),
               result: _result!,
               onDone: _reset,
-              onConsult: widget.onConsult,
+              onConsult: widget.onConsult == null ? null : _consultAboutResult,
             ),
         },
       ),
@@ -621,7 +634,7 @@ class _ResultView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool positive = result.isPositive;
-    final String confidencePct = (result.confidence * 100).toStringAsFixed(1);
+    final String scoreText = result.tbScore.toStringAsFixed(1);
     final String message = positive
         ? 'AI voice detection suggests potential TB symptoms.'
         : 'No TB symptoms detected in your cough pattern.';
@@ -645,7 +658,13 @@ class _ResultView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        _ConfidenceCard(percent: confidencePct),
+        _ConfidenceCard(score: scoreText),
+        const SizedBox(height: 10),
+        const Text(
+          'Skor TB 0-100: 0 tidak TB, 100 indikasi TB.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: AuthStyles.subtle),
+        ),
         const SizedBox(height: 16),
         Text(
           'For screening only — not a medical diagnosis. '
@@ -712,11 +731,11 @@ class _AskAiButton extends StatelessWidget {
   }
 }
 
-/// Teal gradient card highlighting the model's confidence figure.
+/// Teal gradient card highlighting the TB score figure.
 class _ConfidenceCard extends StatelessWidget {
-  const _ConfidenceCard({required this.percent});
+  const _ConfidenceCard({required this.score});
 
-  final String percent;
+  final String score;
 
   @override
   Widget build(BuildContext context) {
@@ -742,14 +761,14 @@ class _ConfidenceCard extends StatelessWidget {
               Icon(Icons.graphic_eq_rounded, color: Colors.white70, size: 18),
               SizedBox(width: 6),
               Text(
-                'AI Confidence',
+                'TB Score',
                 style: TextStyle(color: Colors.white70, fontSize: 14),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            '$percent%',
+            '$score/100',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 40,
