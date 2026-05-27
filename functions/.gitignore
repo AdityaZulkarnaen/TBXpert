@@ -1,3 +1,9 @@
 node_modules
 npm-debug.log
 .env
+
+# Firebase service account keys — JANGAN pernah di-commit.
+# Untuk GitHub Actions, simpan isinya sebagai secret FIREBASE_SERVICE_ACCOUNT.
+*serviceAccount*.json
+*service-account*.json
+*-firebase-adminsdk-*.json
