@@ -7,7 +7,7 @@ class PredictionResult {
   final String status;
   final String prediction;
 
-  /// TB score in 0-100 range (0 = tidak TB, 100 = indikasi TB).
+  /// TB score in 0-100 range (0 = no TB, 100 = TB indicated).
   final double tbScore;
 
   const PredictionResult({
@@ -115,7 +115,7 @@ class ApiService {
       streamed = await request.send();
     } catch (_) {
       throw Exception(
-        'Tidak dapat terhubung ke server analisis. Periksa koneksi Anda.',
+        'Unable to reach the analysis server. Check your connection.',
       );
     }
 

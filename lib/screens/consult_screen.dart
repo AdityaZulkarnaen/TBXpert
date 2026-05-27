@@ -32,20 +32,20 @@ class _ConsultScreenState extends State<ConsultScreen> {
   /// UI-only opening line; not persisted and not sent to the model.
   static final ChatMessage _greeting = ChatMessage(
     id: '_greeting',
-    text: 'Halo! Saya TBXpert AI. Tanyakan apa saja tentang hasil skrining, '
-        'gejala, atau pencegahan TB. Hasil aplikasi hanya skrining awal, '
-        'bukan diagnosis dokter ya.',
+    text: 'Hi! I am TBXpert AI. Ask me anything about screening results, '
+        'TB symptoms, or prevention. This app provides an initial screening only, '
+        'not a medical diagnosis.',
     fromUser: false,
     createdAt: DateTime.fromMillisecondsSinceEpoch(0),
   );
 
   /// Tappable starter prompts shown above the input.
   static const List<String> _suggestions = <String>[
-    'Apa gejala TBC?',
-    'Hasil skrining saya artinya apa?',
-    'Gimana kalau ingin konsul ke dokter asli?',
-    'Bagaimana cara mencegah TBC?',
-    'Apakah TBC menular?',
+    'What are the symptoms of TB?',
+    'What does my screening result mean?',
+    'How can I consult a real doctor?',
+    'How can I prevent TB?',
+    'Is TB contagious?',
   ];
 
   final ConsultStore _store = ConsultStore.instance;
@@ -112,7 +112,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                e is GeminiException ? e.message : 'Gagal mengirim pesan.'),
+                e is GeminiException ? e.message : 'Failed to send message.'),
           ),
         );
       }
@@ -125,19 +125,19 @@ class _ConsultScreenState extends State<ConsultScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus chat?'),
+        title: const Text('Delete chat?'),
         content: const Text(
-          'Seluruh percakapan dengan TBXpert AI akan dihapus permanen.',
+          'All conversations with TBXpert AI will be permanently deleted.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Hapus'),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -148,7 +148,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal menghapus chat.')),
+          const SnackBar(content: Text('Failed to delete chat.')),
         );
       }
     }
@@ -246,7 +246,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
           ),
           IconButton(
             onPressed: _messages.isEmpty ? null : _confirmClear,
-            tooltip: 'Hapus chat',
+            tooltip: 'Delete chat',
             icon: Icon(
               Icons.delete_outline_rounded,
               color: _messages.isEmpty ? Colors.grey.shade400 : _accent,
@@ -270,7 +270,7 @@ class _ConsultScreenState extends State<ConsultScreen> {
           SizedBox(width: _s(8)),
           Expanded(
             child: Text(
-              'Gemini API key belum diatur. Isi GEMINI_API_KEY di file .env.',
+              'Gemini API key is not set. Add GEMINI_API_KEY to the .env file.',
               style:
                   TextStyle(fontSize: _s(12), color: const Color(0xFF8A5A20)),
             ),

@@ -387,7 +387,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
                         ),
                         SizedBox(height: _s(0)),
                         Text(
-                          '$streakDays days',
+                          '$streakDays reminders',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: _s(14),
@@ -396,7 +396,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
                           ),
                         ),
                         Text(
-                          'Medication streak',
+                          'Total reminders',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: _s(10),
@@ -718,11 +718,11 @@ class _MedicineScreenState extends State<MedicineScreen> {
           context: context,
           builder: (context) {
             return AlertDialog(
-              title: const Text('Belum waktunya'),
+              title: const Text('Too early'),
               content: Text(
-                'Jadwal obat ini pukul ${_formatTime(scheduled)}. '
-                'Anda baru bisa menandai maksimal '
-                '$_earlyCheckinWindowMinutes menit sebelum jadwal.',
+                'This dose is scheduled at ${_formatTime(scheduled)}. '
+                'You can only check in up to '
+                '$_earlyCheckinWindowMinutes minutes before the scheduled time.',
               ),
               actions: [
                 TextButton(
@@ -740,19 +740,19 @@ class _MedicineScreenState extends State<MedicineScreen> {
         context: context,
         builder: (context) {
           return AlertDialog(
-            title: const Text('Belum waktunya'),
+            title: const Text('Too early'),
             content: Text(
-              'Jadwal obat ini pukul ${_formatTime(scheduled)}. '
-              'Anda masih terlalu cepat. Lanjutkan untuk menandai sekarang?',
+              'This dose is scheduled at ${_formatTime(scheduled)}. '
+              'You are still too early. Continue to mark it as taken now?',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Kembali'),
+                child: const Text('Back'),
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Lanjutkan'),
+                child: const Text('Continue'),
               ),
             ],
           );

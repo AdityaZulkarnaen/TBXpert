@@ -294,11 +294,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final result = _result;
     if (result == null) return;
     final score = result.tbScore.toStringAsFixed(1);
-    final status =
-        result.isPositive ? 'terindikasi TB' : 'tidak terindikasi TB';
-    final prompt = 'Hasil skrining batuk saya: $status. Skor TB: $score/100 '
-        '(0 tidak TB, 100 indikasi TB). Tolong jelaskan artinya, '
-        'seberapa serius, dan langkah selanjutnya yang disarankan.';
+    final status = result.isPositive ? 'TB indicated' : 'No TB indicated';
+    final prompt = 'My cough screening result: $status. TB score: $score/100 '
+      '(0 = no TB, 100 = TB indicated). Please explain what it means, '
+      'how serious it is, and the recommended next steps.';
     ConsultRequest.instance.submit(prompt);
     widget.onConsult?.call();
   }
@@ -661,7 +660,7 @@ class _ResultView extends StatelessWidget {
         _ConfidenceCard(score: scoreText),
         const SizedBox(height: 10),
         const Text(
-          'Skor TB 0-100: 0 tidak TB, 100 indikasi TB.',
+          'TB score 0-100: 0 = no TB, 100 = TB indicated.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: AuthStyles.subtle),
         ),

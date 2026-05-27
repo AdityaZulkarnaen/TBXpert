@@ -34,15 +34,14 @@ class GeminiService {
 
   /// Steers the assistant towards a focused, safe TB-screening explainer.
   static const String _systemPrompt =
-      'Kamu adalah TBXpert AI, asisten kesehatan dalam aplikasi skrining '
-      'tuberkulosis (TB) berbasis suara batuk. Tugasmu menjelaskan hasil '
-      'skrining, gejala TB, pencegahan, dan langkah lanjutan dengan bahasa '
-      'Indonesia yang ramah, ringkas, dan mudah dipahami. '
-      'Selalu ingatkan bahwa hasil aplikasi hanya skrining awal, bukan '
-      'diagnosis medis, dan sarankan pengguna berkonsultasi dengan dokter '
-      'atau fasilitas kesehatan untuk pemeriksaan pasti (misalnya tes dahak '
-      'atau rontgen). Jangan memberi dosis obat spesifik. Jika pertanyaan di '
-      'luar topik kesehatan/TB, arahkan kembali dengan sopan.';
+      'You are TBXpert AI, a health assistant in a cough-based tuberculosis (TB) '
+      'screening app. Your task is to explain screening results, TB symptoms, '
+      'prevention, and next steps in friendly, concise, easy-to-understand English. '
+      'Always remind users that the app provides an initial screening only, not a '
+      'medical diagnosis, and recommend consulting a doctor or health facility '
+      'for definitive tests (e.g., sputum test or chest X-ray). Do not provide '
+      'specific medication dosages. If questions are outside TB/health topics, '
+      'politely steer the user back.';
 
   /// True when an API key was supplied at build time.
   bool get isConfigured => _apiKey.isNotEmpty;
@@ -55,7 +54,7 @@ class GeminiService {
   Future<String> generateReply(List<ChatMessage> history) async {
     if (!isConfigured) {
       throw GeminiException(
-        'Gemini API key belum diatur. Isi GEMINI_API_KEY di file .env.',
+        'Gemini API key is not set. Add GEMINI_API_KEY to the .env file.',
       );
     }
 
@@ -100,7 +99,7 @@ class GeminiService {
         );
       } catch (_) {
         throw GeminiException(
-          'Tidak dapat terhubung ke AI. Periksa koneksi internet Anda.',
+          'Unable to reach the AI service. Check your internet connection.',
         );
       }
 
@@ -114,9 +113,9 @@ class GeminiService {
           continue;
         }
         throw GeminiException(
-          'Batas penggunaan AI (429) tercapai'
-          '${retry > 0 ? ', tunggu ~$retry detik' : ''}. '
-          'Detail: ${_apiMessage(res.body)}',
+          'AI rate limit (429) reached'
+          '${retry > 0 ? ', wait ~$retry seconds' : ''}. '
+          'Details: ${_apiMessage(res.body)}',
         );
       }
 
@@ -128,7 +127,7 @@ class GeminiService {
     final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     final candidates = json['candidates'] as List<dynamic>?;
     if (candidates == null || candidates.isEmpty) {
-      throw GeminiException('AI tidak memberikan jawaban. Coba lagi.');
+      throw GeminiException('The AI did not return a response. Please try again.');
     }
     final parts =
         ((candidates.first as Map)['content'] as Map?)?['parts'] as List?;
@@ -137,7 +136,7 @@ class GeminiService {
         .join()
         .toString()
         .trim();
-    return text.isEmpty ? 'Maaf, saya belum punya jawaban untuk itu.' : text;
+    return text.isEmpty ? "Sorry, I don't have an answer for that yet." : text;
   }
 
   /// Seconds from the 429 body's RetryInfo (e.g. "21s"), or 0 if absent.
@@ -162,7 +161,8 @@ class GeminiService {
   String _errorMessage(http.Response res) {
     final msg = _apiMessage(res.body);
     if (msg.isNotEmpty) return 'AI error (${res.statusCode}): $msg';
-    return 'AI sedang bermasalah (kode ${res.statusCode}). Coba lagi sebentar.';
+    return 'The AI service is having issues (code ${res.statusCode}). '
+      'Please try again shortly.';
   }
 
   /// Extracts `error.message` from a JSON error body, or '' if unavailable.

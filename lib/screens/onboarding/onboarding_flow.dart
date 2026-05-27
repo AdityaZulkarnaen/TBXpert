@@ -52,9 +52,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   _UserRole? _role;
   bool _finishing = false;
   bool _savingPicEmail = false;
+  bool _hasPic = false;
 
   // Pages 1-3 carry the dot indicator (page 0 is the hero intro).
   static const int _stepCount = 3;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPicStatus();
+  }
 
   @override
   void dispose() {
@@ -73,7 +80,30 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
   void _selectRole(_UserRole role) {
     setState(() => _role = role);
-    _goTo(2);
+    _goTo(_hasPic ? 3 : 2);
+  }
+
+  Future<void> _loadPicStatus() async {
+    final String? uid = widget.userUid ?? FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      return;
+    }
+
+    try {
+      final profile = await UserProfileService.instance.fetchProfile(uid);
+      if (!mounted) return;
+      setState(() {
+        _hasPic = profile?.hasPic ?? false;
+      });
+    } catch (_) {
+      // Ignore profile lookup failures; onboarding will fall back to manual input.
+    }
+
+    if (_hasPic && _page == 2) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _goTo(3);
+      });
+    }
   }
 
   Future<void> _linkCaregiver() async {
@@ -166,7 +196,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               onHorizontalDragEnd: (details) {
                 final double velocity = details.primaryVelocity ?? 0;
                 if (velocity > 220 && _page > 0) {
-                  _goTo(_page - 1);
+                  final int previousPage = (_hasPic && _page == 3) ? 1 : _page - 1;
+                  _goTo(previousPage);
                 }
               },
               child: PageView(

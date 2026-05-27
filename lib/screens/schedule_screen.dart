@@ -412,7 +412,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     borderRadius: BorderRadius.circular(_s(999)),
                   ),
                   child: Text(
-                    item.isDone ? 'Done' : 'Belum',
+                    item.isDone ? 'Done' : 'Not yet',
                     style: TextStyle(
                       fontSize: _s(9),
                       fontWeight: FontWeight.w700,
@@ -453,7 +453,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               borderRadius: BorderRadius.circular(_s(16)),
             ),
             title: Text(
-              'Hapus reminder?',
+              'Delete reminder?',
               style: TextStyle(
                 fontSize: _s(16),
                 fontWeight: FontWeight.w700,
@@ -461,21 +461,21 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
             ),
             content: Text(
-              'Reminder "${item.title}" pukul ${item.time} akan dihapus.',
+              'Reminder "${item.title}" at ${item.time} will be deleted.',
               style: TextStyle(fontSize: _s(13), color: _textMuted),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(
-                  'Batal',
+                  'Cancel',
                   style: TextStyle(color: _textMuted, fontWeight: FontWeight.w600),
                 ),
               ),
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 child: const Text(
-                  'Hapus',
+                  'Delete',
                   style: TextStyle(
                     color: Color(0xFFD7625B),
                     fontWeight: FontWeight.w700,
@@ -499,12 +499,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Reminder dihapus.')),
+        const SnackBar(content: Text('Reminder deleted.')),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menghapus reminder.')),
+        const SnackBar(content: Text('Failed to delete reminder.')),
       );
     }
   }
