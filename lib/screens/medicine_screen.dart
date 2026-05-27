@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/medicine_reminder.dart';
 import '../models/user_profile.dart';
 import '../services/google_calendar_service.dart';
+import '../services/notification_service.dart';
 import '../services/reminder_service.dart';
 import '../services/reminder_store.dart';
 import '../services/user_profile_service.dart';
@@ -90,6 +91,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
         _reminders.clear();
       });
       _reminderStore.replaceAll(_reminders);
+      NotificationService.instance.syncReminders(_reminders);
       return;
     }
 
@@ -107,6 +109,10 @@ class _MedicineScreenState extends State<MedicineScreen> {
         });
         _reminderStore.replaceAll(_reminders);
         _syncStreakToProfile(_streakCount);
+        // Keep scheduled push notifications in sync with the latest reminders:
+        // this fires on add, delete and "mark as done" since watchReminders
+        // streams the full collection each time it changes.
+        NotificationService.instance.syncReminders(_reminders);
       },
       onError: (_) {
         if (!mounted) return;
