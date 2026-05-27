@@ -8,11 +8,15 @@
   "scripts": {
     "deploy": "firebase deploy --only functions",
     "emulate": "firebase emulators:start --only functions,firestore",
-    "lint": "node --check index.js"
+    "escalate": "node escalate-cli.js",
+    "lint": "node --check index.js && node --check escalation-core.js && node --check escalate-cli.js"
   },
   "dependencies": {
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^6.0.1",
     "nodemailer": "^6.9.15"
+  },
+  "devDependencies": {
+    "dotenv": "^16.4.5"
   }
 }
