@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'screens/splash_screen.dart';
+import 'services/notification_service.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -14,6 +15,10 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  // Prepares the medicine-reminder notification channel and asks for the
+  // notification permission so scheduled doses can alert the user on time.
+  await NotificationService.instance.init();
+  await NotificationService.instance.requestPermissions();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Color(0xFFEBF4F6),
