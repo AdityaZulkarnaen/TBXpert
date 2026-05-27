@@ -13,8 +13,10 @@ class AddReminderScreen extends StatefulWidget {
 
 class _AddReminderScreenState extends State<AddReminderScreen> {
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _doseController = TextEditingController(text: '1');
-  final TextEditingController _durationController = TextEditingController(text: '5');
+  final TextEditingController _doseController =
+      TextEditingController(text: '1');
+  final TextEditingController _durationController =
+      TextEditingController(text: '5');
 
   String _schedule = 'Everyday';
   TimeOfDay _time = const TimeOfDay(hour: 10, minute: 0);
@@ -71,7 +73,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     _buildTimeSelector(),
                     SizedBox(height: _s(20)),
                     _buildInputLabel('Medicine name'),
-                    _buildTextField(controller: _nameController, hintText: 'Paracetamol'),
+                    _buildTextField(
+                        controller: _nameController, hintText: 'Paracetamol'),
                     SizedBox(height: _s(14)),
                     _buildInputLabel('Dose'),
                     Row(
@@ -150,10 +153,10 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                         padding: EdgeInsets.symmetric(vertical: _s(14)),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                        colors: [Color(0xFF09637E), Color(0xFF088395)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
+                            colors: [Color(0xFF09637E), Color(0xFF088395)],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
                           borderRadius: BorderRadius.circular(_s(28)),
                         ),
                         child: Text(
@@ -278,10 +281,10 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                 margin: EdgeInsets.symmetric(horizontal: _ws(32)),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                  colors: [Color(0xFF09637E), Color(0xFF088395)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
+                    colors: [Color(0xFF09637E), Color(0xFF088395)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
                   borderRadius: BorderRadius.circular(_ws(26)),
                 ),
               ),
@@ -298,7 +301,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   itemExtent: itemExtent,
                   physics: const FixedExtentScrollPhysics(),
                   onSelectedItemChanged: (value) {
-                    setState(() => _time = TimeOfDay(hour: value, minute: _time.minute));
+                    setState(() =>
+                        _time = TimeOfDay(hour: value, minute: _time.minute));
                   },
                   childDelegate: ListWheelChildLoopingListDelegate(
                     children: List.generate(hours.length, (index) {
@@ -337,7 +341,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   itemExtent: itemExtent,
                   physics: const FixedExtentScrollPhysics(),
                   onSelectedItemChanged: (value) {
-                    setState(() => _time = TimeOfDay(hour: _time.hour, minute: value));
+                    setState(() =>
+                        _time = TimeOfDay(hour: _time.hour, minute: value));
                   },
                   childDelegate: ListWheelChildLoopingListDelegate(
                     children: List.generate(minutes.length, (index) {
@@ -392,7 +397,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
         hintStyle: const TextStyle(color: _textMuted),
         filled: true,
         fillColor: Colors.white,
-        contentPadding: EdgeInsets.symmetric(horizontal: _s(14), vertical: _s(12)),
+        contentPadding:
+            EdgeInsets.symmetric(horizontal: _s(14), vertical: _s(12)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_s(14)),
           borderSide: BorderSide.none,
@@ -412,7 +418,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
       decoration: InputDecoration(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: EdgeInsets.symmetric(horizontal: _s(12), vertical: _s(12)),
+        contentPadding:
+            EdgeInsets.symmetric(horizontal: _s(12), vertical: _s(12)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_s(14)),
           borderSide: BorderSide.none,
@@ -473,9 +480,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     final String name = _nameController.text.trim().isEmpty
         ? 'Medicine'
         : _nameController.text.trim();
-    final String dose = _doseController.text.trim().isEmpty
-        ? '1'
-        : _doseController.text.trim();
+    final String dose =
+        _doseController.text.trim().isEmpty ? '1' : _doseController.text.trim();
 
     final int duration = int.tryParse(_durationController.text.trim()) ?? 1;
     final List<MedicineReminder> reminders = [];
@@ -493,6 +499,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
           doseUnit: _doseUnit,
           beforeMeal: _consumeWhen == 'Before Meal',
           afterMeal: _consumeWhen == 'After Meal',
+          timesPerDay: _timesPerDay,
           doneAt: null,
         ),
       );
@@ -507,14 +514,16 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   }
 
   String _format2(int value) {
-    final int normalized = value < 0 ? value + (value.abs() ~/ 60 + 1) * 60 : value;
+    final int normalized =
+        value < 0 ? value + (value.abs() ~/ 60 + 1) * 60 : value;
     final int mod = normalized % 60;
     return mod.toString().padLeft(2, '0');
   }
 
   void _ensureWheelControllers() {
     _hourController ??= FixedExtentScrollController(initialItem: _time.hour);
-    _minuteController ??= FixedExtentScrollController(initialItem: _time.minute);
+    _minuteController ??=
+        FixedExtentScrollController(initialItem: _time.minute);
   }
 
   DateTime _addDuration(DateTime start, int value, String unit) {

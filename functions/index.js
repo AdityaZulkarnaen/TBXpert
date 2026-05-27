@@ -11,6 +11,7 @@ const PENDING_STATUS = 'pending';
 const SENDING_STATUS = 'sending';
 const FAILED_STATUS = 'failed';
 const LOCK_TIMEOUT_MS = 15 * 60 * 1000;
+const DEFAULT_GRACE_MINUTES = 60;
 
 function createTransporter() {
   const host = process.env.SMTP_HOST;
@@ -44,33 +45,49 @@ function normalizeEmails(emails) {
   return [...new Set(emails.map((email) => (email || '').trim()).filter(Boolean))];
 }
 
-function buildEmailMessage({ patientName, reminder, recipientLabel }) {
+function consumeLabelId(reminder) {
+  const before = Boolean(reminder.beforeMeal);
+  const after = Boolean(reminder.afterMeal);
+
+  if (before && after) return 'Sebelum atau sesudah makan';
+  if (before) return 'Sebelum makan';
+  if (after) return 'Sesudah makan';
+  return 'Kapan saja';
+}
+
+function buildEmailMessage({ patientName, reminder, recipientName }) {
   const dueAt = reminder.dueAt?.toDate?.() || null;
   const formattedDueAt = dueAt ? formatDateTime(dueAt) : `${reminder.date} ${reminder.time}`;
-  const subject = `TBXpert reminder: ${reminder.name} at ${reminder.time}`;
+  const timesPerDay = reminder.timesPerDay || 1;
+  const frequencyLabel = `${timesPerDay} kali sehari`;
+  const patientLabel = patientName ? `Pasien ${patientName}` : 'Pasien';
+  const subject = `TBXpert: ${patientName || 'Pasien'} belum minum ${reminder.name}`;
   const text = [
-    `Hello ${recipientLabel},`,
+    `Halo ${recipientName || 'PIC'},`,
     '',
-    `${patientName || 'The patient'} has a scheduled TB medicine reminder.`,
-    `Medicine: ${reminder.name}`,
-    `Dose: ${reminder.dose} ${reminder.doseUnit}`,
-    `Schedule: ${reminder.consumeLabel}`,
-    `Due: ${formattedDueAt}`,
+    `${patientLabel} belum menandai obat berikut sebagai sudah diminum:`,
+    `Nama obat: ${reminder.name}`,
+    `Frekuensi: ${frequencyLabel}`,
+    `Aturan minum: ${consumeLabelId(reminder)}`,
+    `Jadwal: ${formattedDueAt}`,
     '',
-    'Please mark the dose as taken in TBXpert after the medicine is consumed.',
+    'Mohon bantu mengingatkan pasien untuk segera minum obat sesuai jadwal.',
+    'Terima kasih,',
+    'TBXpert',
   ].join('\n');
 
   const html = `
-    <div style="font-family:Arial,sans-serif;line-height:1.5;color:#0E2E36">
-      <p>Hello ${recipientLabel},</p>
-      <p><strong>${patientName || 'The patient'}</strong> has a scheduled TB medicine reminder.</p>
+    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#0E2E36">
+      <p>Halo ${recipientName || 'PIC'},</p>
+      <p>Pasien <strong>${patientName || '-'}</strong> belum menandai obat berikut sebagai sudah diminum:</p>
       <ul>
-        <li><strong>Medicine:</strong> ${reminder.name}</li>
-        <li><strong>Dose:</strong> ${reminder.dose} ${reminder.doseUnit}</li>
-        <li><strong>Schedule:</strong> ${reminder.consumeLabel}</li>
-        <li><strong>Due:</strong> ${formattedDueAt}</li>
+        <li><strong>Nama obat:</strong> ${reminder.name}</li>
+        <li><strong>Frekuensi:</strong> ${frequencyLabel}</li>
+        <li><strong>Aturan minum:</strong> ${consumeLabelId(reminder)}</li>
+        <li><strong>Jadwal:</strong> ${formattedDueAt}</li>
       </ul>
-      <p>Please mark the dose as taken in TBXpert after the medicine is consumed.</p>
+      <p>Mohon bantu mengingatkan pasien untuk segera minum obat sesuai jadwal.</p>
+      <p>Terima kasih,<br/>TBXpert</p>
     </div>
   `;
 
@@ -87,6 +104,7 @@ async function loadUserContext(uid) {
     name: data.name || '',
     email: (data.email || '').trim(),
     picEmail: (data.picEmail || '').trim(),
+    picName: (data.picName || '').trim(),
   };
 }
 
@@ -95,14 +113,14 @@ function isRecentlyLocked(lockedAt) {
   return Date.now() - lockedAt.getTime() < LOCK_TIMEOUT_MS;
 }
 
-async function claimReminder(reminderRef) {
+async function claimReminder(reminderRef, cutoffTime) {
   return db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(reminderRef);
     if (!snapshot.exists) return null;
 
     const data = snapshot.data() || {};
     const dueAt = data.dueAt?.toDate?.();
-    if (!dueAt || dueAt > new Date()) return null;
+    if (!dueAt || dueAt > cutoffTime) return null;
 
     const status = data.status || PENDING_STATUS;
     const emailStatus = data.emailStatus || PENDING_STATUS;
@@ -154,39 +172,32 @@ async function markReminderSent(reminderRef) {
 
 async function sendReminderEmails(reminder, userContext) {
   const transporter = createTransporter();
-  const recipients = normalizeEmails([userContext.email, userContext.picEmail]);
-  if (recipients.length === 0) {
-    throw new Error('No recipient email configured for this reminder.');
+  const recipient = (userContext.picEmail || '').trim();
+  if (!recipient) {
+    throw new Error('No PIC email configured for this reminder.');
   }
 
-  const emails = recipients.map((email) => {
-    const recipientLabel = email === userContext.picEmail ? 'PIC' : 'patient';
-    return {
-      to: email,
-      ...buildEmailMessage({
-        patientName: userContext.name,
-        reminder,
-        recipientLabel,
-      }),
-    };
+  const message = buildEmailMessage({
+    patientName: userContext.name,
+    reminder,
+    recipientName: userContext.picName || 'PIC',
   });
 
-  for (const email of emails) {
-    await transporter.sendMail({
-      from: process.env.MAIL_FROM || process.env.SMTP_USER,
-      to: email.to,
-      subject: email.subject,
-      text: email.text,
-      html: email.html,
-    });
-  }
+  await transporter.sendMail({
+    from: process.env.MAIL_FROM || process.env.SMTP_USER,
+    to: recipient,
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+  });
 }
 
 exports.sendDueMedicineReminders = onSchedule('every 5 minutes', async () => {
-  const now = new Date();
+  const graceMinutes = Number(process.env.REMINDER_GRACE_MINUTES) || DEFAULT_GRACE_MINUTES;
+  const cutoffTime = new Date(Date.now() - graceMinutes * 60 * 1000);
   const reminderQuery = await db
     .collectionGroup('medicineReminders')
-    .where('dueAt', '<=', admin.firestore.Timestamp.fromDate(now))
+    .where('dueAt', '<=', admin.firestore.Timestamp.fromDate(cutoffTime))
     .orderBy('dueAt')
     .limit(200)
     .get();
@@ -201,7 +212,7 @@ exports.sendDueMedicineReminders = onSchedule('every 5 minutes', async () => {
   let skippedCount = 0;
 
   for (const doc of reminderQuery.docs) {
-    const claimed = await claimReminder(doc.ref);
+    const claimed = await claimReminder(doc.ref, cutoffTime);
     if (!claimed) {
       skippedCount += 1;
       continue;
@@ -214,8 +225,8 @@ exports.sendDueMedicineReminders = onSchedule('every 5 minutes', async () => {
       userCache.set(uid, userContext);
     }
 
-    if (!userContext || !userContext.email) {
-      await markReminderFailure(doc.ref, 'Missing patient email on user profile.');
+    if (!userContext || !userContext.picEmail) {
+      await markReminderFailure(doc.ref, 'Missing PIC email on user profile.');
       continue;
     }
 

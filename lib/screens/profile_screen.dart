@@ -163,7 +163,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'This is $name reaching out through TBXpert about my treatment.\n',
       }),
     );
-    final bool ok = await launchUrl(mailto, mode: LaunchMode.externalApplication);
+    final bool ok =
+        await launchUrl(mailto, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       _toast('No email app found to open.');
     }
@@ -350,6 +351,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildPicHeader() {
+    final bool hasPic = _profile?.hasPic ?? false;
+    final String actionLabel = hasPic ? 'Edit data PIC' : 'Add new PIC';
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -357,9 +360,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         GestureDetector(
           onTap: _openAddPic,
           behavior: HitTestBehavior.opaque,
-          child: const Text(
-            'Add new PIC',
-            style: TextStyle(
+          child: Text(
+            actionLabel,
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: _primary,

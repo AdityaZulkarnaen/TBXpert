@@ -10,6 +10,7 @@ class MedicineReminder {
   final String doseUnit;
   final bool beforeMeal;
   final bool afterMeal;
+  final int timesPerDay;
   final String status;
   final String? doneAt;
 
@@ -23,6 +24,7 @@ class MedicineReminder {
     required this.doseUnit,
     required this.beforeMeal,
     required this.afterMeal,
+    this.timesPerDay = 1,
     this.status = 'pending',
     this.doneAt,
   });
@@ -37,6 +39,7 @@ class MedicineReminder {
     String? doseUnit,
     bool? beforeMeal,
     bool? afterMeal,
+    int? timesPerDay,
     String? status,
     String? doneAt,
   }) {
@@ -50,6 +53,7 @@ class MedicineReminder {
       doseUnit: doseUnit ?? this.doseUnit,
       beforeMeal: beforeMeal ?? this.beforeMeal,
       afterMeal: afterMeal ?? this.afterMeal,
+      timesPerDay: timesPerDay ?? this.timesPerDay,
       status: status ?? this.status,
       doneAt: doneAt ?? this.doneAt,
     );
@@ -66,6 +70,7 @@ class MedicineReminder {
       doseUnit: data['doseUnit'] as String? ?? 'Tablet',
       beforeMeal: data['beforeMeal'] as bool? ?? false,
       afterMeal: data['afterMeal'] as bool? ?? false,
+      timesPerDay: data['timesPerDay'] as int? ?? 1,
       status: data['status'] as String? ?? 'pending',
       doneAt: data['doneAt'] as String?,
     );
@@ -81,6 +86,7 @@ class MedicineReminder {
       'doseUnit': doseUnit,
       'beforeMeal': beforeMeal,
       'afterMeal': afterMeal,
+      'timesPerDay': timesPerDay,
       'status': status,
       if (doneAt != null) 'doneAt': doneAt,
     };
@@ -105,7 +111,8 @@ class MedicineReminder {
 
   static DateTime _toDate(dynamic value) {
     if (value is Timestamp) {
-      return DateTime(value.toDate().year, value.toDate().month, value.toDate().day);
+      return DateTime(
+          value.toDate().year, value.toDate().month, value.toDate().day);
     }
     if (value is DateTime) {
       return DateTime(value.year, value.month, value.day);
