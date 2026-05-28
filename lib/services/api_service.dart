@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
 /// Parsed response from the cough-prediction backend.
@@ -78,10 +79,14 @@ class PredictionResult {
 /// UI flow can be exercised end-to-end without a live server.
 class ApiService {
   static const String _defaultEndpoint = 'http://10.0.2.2:7860/predict';
-  static const String _rawEndpoint = String.fromEnvironment(
-    'TBC_API_URL',
-    defaultValue: _defaultEndpoint,
-  );
+  static String get _rawEndpoint {
+    final raw = dotenv.env['TBC_API_URL'];
+    if (raw == null || raw.trim().isEmpty) {
+      return _defaultEndpoint;
+    }
+    return raw;
+  }
+
   String get _endpoint => _normalizeEndpoint(_rawEndpoint);
 
   String _normalizeEndpoint(String raw) {
@@ -93,8 +98,8 @@ class ApiService {
       final rest = url.substring(hfPrefix.length);
       final parts = rest.split('/');
       if (parts.length >= 2) {
-        final user = parts[0];
-        final space = parts[1];
+        final user = _hfSlug(parts[0]);
+        final space = _hfSlug(parts[1]);
         url = 'https://$user-$space.hf.space';
       }
     }
@@ -103,6 +108,10 @@ class ApiService {
       url = url.endsWith('/') ? '${url}predict' : '$url/predict';
     }
     return url;
+  }
+
+  String _hfSlug(String value) {
+    return value.toLowerCase().replaceAll(RegExp(r'[_.]'), '-');
   }
 
   /// Uploads the recorded cough audio at [filePath] and returns the model's
