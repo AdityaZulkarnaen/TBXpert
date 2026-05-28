@@ -201,8 +201,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildCreateLink() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         const Text(
           "Don't have an account? ",

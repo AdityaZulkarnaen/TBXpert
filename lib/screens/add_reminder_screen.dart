@@ -113,11 +113,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     _buildInputLabel('How many times a day?'),
                     Row(
                       children: [
-                        _buildRadioOption('1 times', 1),
-                        SizedBox(width: _s(12)),
-                        _buildRadioOption('2 times', 2),
-                        SizedBox(width: _s(12)),
-                        _buildRadioOption('3 times', 3),
+                        Expanded(child: _buildRadioOption('1 times', 1)),
+                        Expanded(child: _buildRadioOption('2 times', 2)),
+                        Expanded(child: _buildRadioOption('3 times', 3)),
                       ],
                     ),
                     SizedBox(height: _s(14)),
@@ -457,17 +455,32 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
 
   Widget _buildRadioOption(String label, int value) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Radio<int>(
-          value: value,
-          groupValue: _timesPerDay,
-          activeColor: _primary,
-          onChanged: (next) {
-            if (next == null) return;
-            setState(() => _timesPerDay = next);
-          },
+        SizedBox(
+          width: _s(28),
+          height: _s(28),
+          child: Radio<int>(
+            value: value,
+            groupValue: _timesPerDay,
+            activeColor: _primary,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+            onChanged: (next) {
+              if (next == null) return;
+              setState(() => _timesPerDay = next);
+            },
+          ),
         ),
-        Text(label, style: TextStyle(fontSize: _s(12), color: _textDark)),
+        SizedBox(width: _s(4)),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: _s(12), color: _textDark),
+          ),
+        ),
       ],
     );
   }

@@ -638,51 +638,64 @@ class _ResultView extends StatelessWidget {
         ? 'AI voice detection suggests potential TB symptoms.'
         : 'No TB symptoms detected in your cough pattern.';
 
-    return Column(
-      children: [
-        const SizedBox(height: 8),
-        const _ScreenTitle('TB Screening Result'),
-        const Spacer(flex: 2),
-        WaveformView(samples: samples),
-        const SizedBox(height: 8),
-        _TimeAxis(durationSeconds: durationSeconds),
-        const Spacer(flex: 1),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AuthStyles.heading,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(
+              child: Column(
+                children: [
+                  const SizedBox(height: 8),
+                  const _ScreenTitle('TB Screening Result'),
+                  const Spacer(flex: 2),
+                  WaveformView(samples: samples),
+                  const SizedBox(height: 8),
+                  _TimeAxis(durationSeconds: durationSeconds),
+                  const Spacer(flex: 1),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AuthStyles.heading,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _ConfidenceCard(score: scoreText),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'TB score 0-100: 0 = no TB, 100 = TB indicated.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: AuthStyles.subtle),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'For screening only — not a medical diagnosis. '
+                    'Please consult a doctor for accurate advice.',
+                    textAlign: TextAlign.center,
+                    style:
+                        TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  ),
+                  const Spacer(flex: 2),
+                  if (onConsult != null) ...[
+                    _AskAiButton(onPressed: onConsult!),
+                    const SizedBox(height: 12),
+                    _OutlineButton(
+                      label: 'New screening',
+                      icon: Icons.refresh_rounded,
+                      onPressed: onDone,
+                    ),
+                  ] else
+                    GradientButton(label: 'New screening', onPressed: onDone),
+                ],
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        _ConfidenceCard(score: scoreText),
-        const SizedBox(height: 10),
-        const Text(
-          'TB score 0-100: 0 = no TB, 100 = TB indicated.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: AuthStyles.subtle),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'For screening only — not a medical diagnosis. '
-          'Please consult a doctor for accurate advice.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-        ),
-        const Spacer(flex: 2),
-        if (onConsult != null) ...[
-          _AskAiButton(onPressed: onConsult!),
-          const SizedBox(height: 12),
-          _OutlineButton(
-            label: 'New screening',
-            icon: Icons.refresh_rounded,
-            onPressed: onDone,
-          ),
-        ] else
-          GradientButton(label: 'New screening', onPressed: onDone),
-      ],
+        );
+      },
     );
   }
 }
@@ -740,7 +753,7 @@ class _ConfidenceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
         gradient: AuthStyles.buttonGradient,
         borderRadius: BorderRadius.circular(20),
@@ -770,7 +783,7 @@ class _ConfidenceCard extends StatelessWidget {
             '$score/100',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 40,
+              fontSize: 34,
               fontWeight: FontWeight.w800,
             ),
           ),

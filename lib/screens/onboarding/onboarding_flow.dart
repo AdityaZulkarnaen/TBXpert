@@ -324,10 +324,12 @@ class _RolePage extends StatelessWidget {
               children: [
                 const Spacer(flex: 2),
                 Center(
-                  child: Image.asset(
-                    'assets/images/role.png',
-                    width: 340,
-                    fit: BoxFit.contain,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 340),
+                    child: Image.asset(
+                      'assets/images/role.png',
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const Spacer(flex: 6),
@@ -339,20 +341,23 @@ class _RolePage extends StatelessWidget {
               bottom: _bottomActionInset(context),
               child: Column(
                 children: [
-                  const Text(
-                    'What brings you to TBExpert?',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: AuthStyles.heading,
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'What brings you to TBExpert?',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: AuthStyles.heading,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     "We'll customize the app based on your needs.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16, color: AuthStyles.subtle),
+                    style: TextStyle(fontSize: 15, color: AuthStyles.subtle),
                   ),
                   const SizedBox(height: 20),
                   GradientButton(
@@ -597,13 +602,16 @@ class _MicPage extends StatelessWidget {
               bottom: _bottomActionInset(context),
               child: Column(
                 children: [
-                  const Text(
-                    'Ready for your first screening?',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: AuthStyles.heading,
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Ready for your first screening?',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: AuthStyles.heading,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -612,9 +620,9 @@ class _MicPage extends StatelessWidget {
                     'through your microphone for a non-invasive initial screening.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13.5,
                       color: AuthStyles.subtle,
-                      height: 1.5,
+                      height: 1.45,
                     ),
                   ),
                   const SizedBox(height: 20),

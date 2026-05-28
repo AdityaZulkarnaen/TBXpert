@@ -212,16 +212,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
         const SizedBox(width: 10),
-        const Text(
-          'I agree to the ',
-          style: TextStyle(fontSize: 13, color: AuthStyles.heading),
-        ),
-        const Text(
-          'Terms and Conditions',
-          style: TextStyle(
-            fontSize: 13,
-            color: AuthStyles.accent,
-            fontWeight: FontWeight.w600,
+        const Expanded(
+          child: Text.rich(
+            TextSpan(
+              style: TextStyle(fontSize: 13, color: AuthStyles.heading),
+              children: [
+                TextSpan(text: 'I agree to the '),
+                TextSpan(
+                  text: 'Terms and Conditions',
+                  style: TextStyle(
+                    color: AuthStyles.accent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -229,8 +234,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _buildSignInLink() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         const Text(
           'Already have an account? ',
