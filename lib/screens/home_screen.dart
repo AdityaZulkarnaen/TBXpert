@@ -358,41 +358,65 @@ class _IdleView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Spacer(flex: 3),
-        const _MicCircle(size: 132, iconSize: 56),
-        const Spacer(flex: 1),
-        const Text(
-          'Effortless control\nwith TBExpert',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            height: 1.15,
-            color: AuthStyles.heading,
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text(
-          "Identify tuberculosis symptoms through TBExpert's "
-          'advanced AI voice command feature.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: AuthStyles.subtle, height: 1.5),
-        ),
-        const SizedBox(height: 16),
-        _HintChip(text: 'Recording stops automatically after ${maxSeconds}s'),
-        const Spacer(flex: 3),
-        Row(
-          children: [
-            _PickFileButton(onTap: onPickFile),
-            const SizedBox(width: 12),
-            Expanded(
-              child: GradientButton(label: 'Record now', onPressed: onRecord),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(
+              child: Column(
+                children: [
+                  const Spacer(flex: 3),
+                  const _MicCircle(size: 132, iconSize: 56),
+                  const Spacer(flex: 1),
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Effortless control\nwith TBExpert',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                        color: AuthStyles.heading,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    "Identify tuberculosis symptoms through TBExpert's "
+                    'advanced AI voice command feature.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AuthStyles.subtle,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _HintChip(
+                    text: 'Recording stops automatically after ${maxSeconds}s',
+                  ),
+                  const Spacer(flex: 3),
+                  Row(
+                    children: [
+                      _PickFileButton(onTap: onPickFile),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GradientButton(
+                          label: 'Record now',
+                          onPressed: onRecord,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-      ],
+          ),
+        );
+      },
     );
   }
 }

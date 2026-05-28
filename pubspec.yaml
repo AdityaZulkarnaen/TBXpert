@@ -88,6 +88,19 @@ dev_dependencies:
   # the TBXpert logo instead of the default Flutter launcher icon.
   flutter_native_splash: ^2.4.1
 
+  # Generates the native launcher icon (Android mipmap + iOS AppIcon set) from
+  # assets/icon/Logo.png. Android does not support SVG launcher icons natively,
+  # so the PNG variant is used.
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/Logo.png"
+  adaptive_icon_background: "#EBF4F6"
+  adaptive_icon_foreground: "assets/icon/Logo.png"
+  remove_alpha_ios: true
+
 # Native splash configuration. Regenerate after changes with:
 #   dart run flutter_native_splash:create
 flutter_native_splash:
