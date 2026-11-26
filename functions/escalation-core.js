@@ -27,6 +27,11 @@ const LOCK_TIMEOUT_MS = 15 * 60 * 1000;
 // =============================================================================
 const ESCALATION_DELAY_MS = 2 * 60 * 60 * 1000; // 2 jam
 
+// Hanya dosis 24 jam terakhir: tanpa batas bawah, 200 dosis tertua memenuhi
+// limit query dan dosis baru tidak pernah diperiksa.
+const ESCALATION_WINDOW_MS = 24 * 60 * 60 * 1000;
+const MAX_EMAIL_ATTEMPTS = 5;
+
 // Label durasi manusiawi ("2 hours" / "30 minutes") supaya teks email otomatis
 // ikut berubah saat ESCALATION_DELAY_MS diubah.
 function formatDelayLabel(ms) {
@@ -83,6 +88,13 @@ function consumeLabelFor(reminder) {
   return 'Anytime';
 }
 
+// Nama pasien/obat diisi pengguna; tanpa escape bisa menyisipkan HTML ke email PIC.
+const escapeHtml = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+
 // Email eskalasi yang ditujukan ke PIC. Berbeda dari reminder biasa: nadanya
 // adalah peringatan bahwa pasien belum menandai dosisnya setelah jeda eskalasi.
 function buildEscalationEmail({ patientName, picLabel, reminder }) {
@@ -108,17 +120,17 @@ function buildEscalationEmail({ patientName, picLabel, reminder }) {
 
   const html = `
     <div style="font-family:Arial,sans-serif;line-height:1.5;color:#0E2E36">
-      <p>Hello ${picLabel},</p>
+      <p>Hello ${escapeHtml(picLabel)},</p>
       <p style="padding:12px 16px;background:#FFF4E5;border-left:4px solid #F5A623;border-radius:4px">
-        <strong>${who}</strong> has <strong>not</strong> marked the following TB medicine as taken,
+        <strong>${escapeHtml(who)}</strong> has <strong>not</strong> marked the following TB medicine as taken,
         more than <strong>${ESCALATION_DELAY_LABEL}</strong> after the scheduled time.
       </p>
       <p>As the registered PIC, please check in with them and make sure the dose is taken.</p>
       <ul>
-        <li><strong>Medicine:</strong> ${reminder.name}</li>
-        <li><strong>Dose:</strong> ${reminder.dose} ${reminder.doseUnit}</li>
+        <li><strong>Medicine:</strong> ${escapeHtml(reminder.name)}</li>
+        <li><strong>Dose:</strong> ${escapeHtml(reminder.dose)} ${escapeHtml(reminder.doseUnit)}</li>
         <li><strong>Schedule:</strong> ${consumeLabel}</li>
-        <li><strong>Scheduled time:</strong> ${formattedDueAt}</li>
+        <li><strong>Scheduled time:</strong> ${escapeHtml(formattedDueAt)}</li>
       </ul>
       <p style="color:#5B6B70;font-size:13px">
         This alert was sent because the dose was still pending in TBXpert
@@ -169,6 +181,7 @@ async function claimReminder(db, reminderRef) {
     // Sudah pernah dikirim / sudah diputuskan tidak ada PIC.
     if (emailStatus === SENT_STATUS || emailStatus === SKIPPED_NO_PIC_STATUS) return null;
     if (emailStatus === SENDING_STATUS && isRecentlyLocked(lockedAt)) return null;
+    if ((data.emailAttemptCount || 0) >= MAX_EMAIL_ATTEMPTS) return null;
 
     transaction.update(reminderRef, {
       emailStatus: SENDING_STATUS,
@@ -245,8 +258,12 @@ async function runEscalationSweep({ db, logger = console }) {
   const reminderQuery = await db
     .collectionGroup('medicineReminders')
     .where('dueAt', '<=', admin.firestore.Timestamp.fromDate(threshold))
+    .where(
+      'dueAt',
+      '>',
+      admin.firestore.Timestamp.fromMillis(threshold.getTime() - ESCALATION_WINDOW_MS),
+    )
     .orderBy('dueAt')
-    .limit(200)
     .get();
 
   if (reminderQuery.empty) {
@@ -261,6 +278,13 @@ async function runEscalationSweep({ db, logger = console }) {
   let skippedCount = 0;
 
   for (const doc of reminderQuery.docs) {
+    // Lewati tanpa membuka transaksi bila jelas sudah selesai.
+    const { status, emailStatus } = doc.data();
+    if (status === 'done' || emailStatus === SENT_STATUS || emailStatus === SKIPPED_NO_PIC_STATUS) {
+      skippedCount += 1;
+      continue;
+    }
+
     const claimed = await claimReminder(db, doc.ref);
     if (!claimed) {
       skippedCount += 1;
@@ -312,6 +336,7 @@ async function runEscalationSweep({ db, logger = console }) {
 
 module.exports = {
   runEscalationSweep,
+  buildEscalationEmail,
   ESCALATION_DELAY_MS,
   ESCALATION_DELAY_LABEL,
 };

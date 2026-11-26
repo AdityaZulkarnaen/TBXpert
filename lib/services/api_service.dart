@@ -17,8 +17,9 @@ class PredictionResult {
     required this.tbScore,
   });
 
-  /// True if the model flagged the sample as TB-positive.
-  bool get isPositive => tbScore >= 50;
+  /// Follows the server's label: its threshold (about 36/100) is chosen for
+  /// sensitivity, so a 50/100 cut-off here would hide positive screenings.
+  bool get isPositive => prediction == 'TB_POSITIVE';
 
   static double _toPercent(num value) {
     final v = value.toDouble();
@@ -75,10 +76,13 @@ class PredictionResult {
   }
 }
 
-/// Wraps the prediction backend. Currently returns a mocked response so the
-/// UI flow can be exercised end-to-end without a live server.
+/// Wraps the prediction backend. Override the endpoint with TBC_API_URL in .env.
 class ApiService {
-  static const String _defaultEndpoint = 'http://10.0.2.2:7860/predict';
+  static const String _defaultEndpoint =
+      'https://dimmmaas-tbc-ai.hf.space/predict';
+
+  // A sleeping Space needs time to load the model.
+  static const Duration _timeout = Duration(minutes: 3);
   static String get _rawEndpoint {
     final raw = dotenv.env['TBC_API_URL'];
     if (raw == null || raw.trim().isEmpty) {
@@ -119,16 +123,18 @@ class ApiService {
   Future<PredictionResult> uploadCoughAudio(String filePath) async {
     final request = http.MultipartRequest('POST', Uri.parse(_endpoint))
       ..files.add(await http.MultipartFile.fromPath('file', filePath));
-    http.StreamedResponse streamed;
+    http.Response response;
     try {
-      streamed = await request.send();
+      response = await request
+          .send()
+          .then(http.Response.fromStream)
+          .timeout(_timeout);
     } catch (_) {
       throw Exception(
         'Unable to reach the analysis server. Check your connection.',
       );
     }
 
-    final response = await http.Response.fromStream(streamed);
     if (response.statusCode != 200) {
       throw Exception(
         'Prediction request failed: HTTP ${response.statusCode}',

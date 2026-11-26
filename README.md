@@ -44,7 +44,7 @@ flutter pub get
 
 3. Konfigurasi Gemini (opsional):
 
-- Salin .env.example menjadi .env
+- Jalankan `bash scripts/setup_env.sh` untuk membuat `.env` dari `.env.example` (wajib sebelum build atau test; file `.env` tidak di-commit)
 - Isi GEMINI_API_KEY (opsional: GEMINI_MODEL)
 
 4. Jalankan aplikasi:
@@ -55,16 +55,10 @@ flutter run
 
 ## Endpoint TBC AI (opsional)
 
-App menerima endpoint TBC AI lewat `--dart-define`:
+Default-nya Space Hugging Face. Untuk server lain, isi di `.env`:
 
-```bash
-flutter run --dart-define=TBC_API_URL=http://10.0.2.2:7860/predict
-```
-
-Untuk Hugging Face Spaces:
-
-```bash
-flutter run --dart-define=TBC_API_URL=https://huggingface.co/spaces/DImmmaas/TBC_AI
+```env
+TBC_API_URL=http://10.0.2.2:7860/predict
 ```
 
 ## Menjalankan di platform lain

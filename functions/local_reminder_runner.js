@@ -78,6 +78,13 @@ function consumeLabelId(reminder) {
   return 'Kapan saja';
 }
 
+// Nama pasien/obat diisi pengguna; tanpa escape bisa menyisipkan HTML ke email PIC.
+const escapeHtml = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+
 function buildEmailMessage({ patientName, reminder, recipientName }) {
   const dueAt = reminder.dueAt?.toDate?.() || null;
   const formattedDueAt = dueAt ? formatDateTime(dueAt) : String(reminder.time || '');
@@ -101,13 +108,13 @@ function buildEmailMessage({ patientName, reminder, recipientName }) {
 
   const html = `
     <div style="font-family:Arial,sans-serif;line-height:1.6;color:#0E2E36">
-      <p>Halo ${recipientName || 'PIC'},</p>
-      <p>${patientLabel} belum menandai obat berikut sebagai sudah diminum:</p>
+      <p>Halo ${escapeHtml(recipientName || 'PIC')},</p>
+      <p>${escapeHtml(patientLabel)} belum menandai obat berikut sebagai sudah diminum:</p>
       <ul>
-        <li><strong>Nama obat:</strong> ${reminder.name}</li>
+        <li><strong>Nama obat:</strong> ${escapeHtml(reminder.name)}</li>
         <li><strong>Frekuensi:</strong> ${frequencyLabel}</li>
         <li><strong>Aturan minum:</strong> ${consumeLabelId(reminder)}</li>
-        <li><strong>Jadwal:</strong> ${formattedDueAt}</li>
+        <li><strong>Jadwal:</strong> ${escapeHtml(formattedDueAt)}</li>
       </ul>
       <p>Mohon bantu mengingatkan pasien untuk segera minum obat sesuai jadwal.</p>
       <p>Terima kasih,<br/>TBXpert</p>
@@ -223,8 +230,9 @@ async function runOnce() {
   const reminderQuery = await db
     .collectionGroup('medicineReminders')
     .where('dueAt', '<=', admin.firestore.Timestamp.fromDate(cutoffTime))
+    // Hanya 24 jam terakhir, supaya dosis lama tidak memenuhi limit query
+    .where('dueAt', '>', admin.firestore.Timestamp.fromMillis(cutoffTime.getTime() - 24 * 60 * 60 * 1000))
     .orderBy('dueAt')
-    .limit(200)
     .get();
 
   if (reminderQuery.empty) {
