@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/clinical_answers.dart';
+
 /// Parsed response from the cough-prediction backend.
 class PredictionResult {
   final String status;
@@ -11,10 +13,14 @@ class PredictionResult {
   /// TB score in 0-100 range (0 = no TB, 100 = TB indicated).
   final double tbScore;
 
+  /// 'audio' or 'audio+klinis' (audio plus symptom answers).
+  final String model;
+
   const PredictionResult({
     required this.status,
     required this.prediction,
     required this.tbScore,
+    this.model = 'audio',
   });
 
   /// Follows the server's label: its threshold (about 36/100) is chosen for
@@ -56,6 +62,7 @@ class PredictionResult {
         status: 'success',
         prediction: positive ? 'TB_POSITIVE' : 'TB_NEGATIVE',
         tbScore: tbScore,
+        model: (json['model'] as String?) ?? 'audio',
       );
     }
 
@@ -72,8 +79,19 @@ class PredictionResult {
       status: (json['status'] as String?) ?? 'success',
       prediction: positive ? 'TB_POSITIVE' : 'TB_NEGATIVE',
       tbScore: tbScore,
+      model: (json['model'] as String?) ?? 'audio',
     );
   }
+}
+
+/// An error the server reported (or a non-200 status). [message] is shown
+/// to the user verbatim.
+class ApiException implements Exception {
+  final String message;
+  const ApiException(this.message);
+
+  @override
+  String toString() => message;
 }
 
 /// Wraps the prediction backend. Override the endpoint with TBC_API_URL in .env.
@@ -120,9 +138,15 @@ class ApiService {
 
   /// Uploads the recorded cough audio at [filePath] and returns the model's
   /// prediction from the FastAPI backend.
-  Future<PredictionResult> uploadCoughAudio(String filePath) async {
+  Future<PredictionResult> uploadCoughAudio(
+    String filePath, {
+    ClinicalAnswers? clinical,
+  }) async {
     final request = http.MultipartRequest('POST', Uri.parse(_endpoint))
       ..files.add(await http.MultipartFile.fromPath('file', filePath));
+    if (clinical != null) {
+      request.fields['clinical'] = jsonEncode(clinical.toJson());
+    }
     http.Response response;
     try {
       response = await request
@@ -135,17 +159,24 @@ class ApiService {
       );
     }
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Prediction request failed: HTTP ${response.statusCode}',
-      );
-    }
+    return parseResponse(
+        response.statusCode, utf8.decode(response.bodyBytes));
+  }
 
-    final json =
-        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-    final error = json['error'];
+  /// Turns a status and body into a result, or an [ApiException] carrying
+  /// the server's `error` message (or a generic one when there is none).
+  static PredictionResult parseResponse(int status, String body) {
+    Map<String, dynamic>? json;
+    try {
+      final d = jsonDecode(body);
+      if (d is Map<String, dynamic>) json = d;
+    } catch (_) {}
+    final error = json?['error'];
     if (error != null && error.toString().isNotEmpty) {
-      throw Exception(error.toString());
+      throw ApiException(error.toString());
+    }
+    if (status != 200 || json == null) {
+      throw ApiException('Prediction request failed: HTTP $status');
     }
     return PredictionResult.fromJson(json);
   }

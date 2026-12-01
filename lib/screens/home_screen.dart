@@ -8,10 +8,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
+import '../models/clinical_answers.dart';
 import '../services/api_service.dart';
 import '../services/consult_request.dart';
 import '../widgets/waveform.dart';
 import 'auth/auth_widgets.dart';
+import 'symptom_form_screen.dart';
 
 /// Steps of the cough-screening flow shown on the Diagnose tab.
 enum _Phase { idle, recording, review, analyzing, result }
@@ -252,8 +254,32 @@ class _HomeScreenState extends State<HomeScreen> {
     await _startRecording();
   }
 
+  bool _formOpen = false;
+  // Last submitted answers, kept in memory only so a retry after a failed
+  // analysis does not reopen an empty form.
+  ClinicalAnswers? _lastAnswers;
+
+  /// Review -> symptom form -> analysis. Back returns to review; "Skip"
+  /// sends audio only.
   Future<void> _analyze() async {
     await _safeStop();
+    if (!mounted || _recordingPath == null || _formOpen) return;
+    _formOpen = true;
+    final Object? res;
+    try {
+      res = await Navigator.of(context).push<Object?>(
+        MaterialPageRoute(
+            builder: (_) => SymptomFormScreen(initial: _lastAnswers)),
+      );
+    } finally {
+      _formOpen = false;
+    }
+    if (!mounted || res == null) return; // back: stay on review
+    if (res is ClinicalAnswers) _lastAnswers = res;
+    await _upload(res is ClinicalAnswers ? res : null);
+  }
+
+  Future<void> _upload(ClinicalAnswers? clinical) async {
     final path = _recordingPath;
     if (path == null) return;
     setState(() {
@@ -261,17 +287,19 @@ class _HomeScreenState extends State<HomeScreen> {
       _phase = _Phase.analyzing;
     });
     try {
-      final result = await _api.uploadCoughAudio(path);
+      final result = await _api.uploadCoughAudio(path, clinical: clinical);
       if (!mounted) return;
       setState(() {
         _result = result;
         _phase = _Phase.result;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to analyze. Check your connection and retry.'),
+        SnackBar(
+          content: Text(e is ApiException
+              ? e.message
+              : 'Failed to analyze. Check your connection and retry.'),
         ),
       );
       setState(() => _phase = _Phase.review);
@@ -287,6 +315,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _elapsedMs = 0;
       _recordingPath = null;
       _result = null;
+      _lastAnswers = null;
     });
   }
 
@@ -296,8 +325,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final score = result.tbScore.toStringAsFixed(1);
     final status = result.isPositive ? 'TB indicated' : 'No TB indicated';
     final prompt = 'My cough screening result: $status. TB score: $score/100 '
-      '(0 = no TB, 100 = TB indicated). Please explain what it means, '
-      'how serious it is, and the recommended next steps.';
+        '(0 = no TB, 100 = TB indicated). Please explain what it means, '
+        'how serious it is, and the recommended next steps.';
     ConsultRequest.instance.submit(prompt);
     widget.onConsult?.call();
   }
@@ -690,6 +719,15 @@ class _ResultView extends StatelessWidget {
                   const SizedBox(height: 16),
                   _ConfidenceCard(score: scoreText),
                   const SizedBox(height: 8),
+                  Text(
+                    result.model == 'audio+klinis'
+                        ? 'Based on cough sound + symptoms'
+                        : 'Based on cough sound',
+                    textAlign: TextAlign.center,
+                    style:
+                        const TextStyle(fontSize: 12, color: AuthStyles.subtle),
+                  ),
+                  const SizedBox(height: 4),
                   const Text(
                     'TB score 0-100: 0 = no TB, 100 = TB indicated.',
                     textAlign: TextAlign.center,
@@ -700,8 +738,7 @@ class _ResultView extends StatelessWidget {
                     'For screening only — not a medical diagnosis. '
                     'Please consult a doctor for accurate advice.',
                     textAlign: TextAlign.center,
-                    style:
-                        TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                   ),
                   const Spacer(flex: 2),
                   if (onConsult != null) ...[
