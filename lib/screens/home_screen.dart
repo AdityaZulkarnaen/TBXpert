@@ -254,15 +254,24 @@ class _HomeScreenState extends State<HomeScreen> {
     await _startRecording();
   }
 
-  /// Review -> symptom form -> analysis. Back or "Skip" sends audio only.
+  bool _formOpen = false;
+
+  /// Review -> symptom form -> analysis. Back returns to review; "Skip"
+  /// sends audio only.
   Future<void> _analyze() async {
     await _safeStop();
-    if (!mounted || _recordingPath == null) return;
-    final answers = await Navigator.of(context).push<ClinicalAnswers?>(
-      MaterialPageRoute(builder: (_) => const SymptomFormScreen()),
-    );
-    if (!mounted) return;
-    await _upload(answers);
+    if (!mounted || _recordingPath == null || _formOpen) return;
+    _formOpen = true;
+    final Object? res;
+    try {
+      res = await Navigator.of(context).push<Object?>(
+        MaterialPageRoute(builder: (_) => const SymptomFormScreen()),
+      );
+    } finally {
+      _formOpen = false;
+    }
+    if (!mounted || res == null) return; // back: stay on review
+    await _upload(res is ClinicalAnswers ? res : null);
   }
 
   Future<void> _upload(ClinicalAnswers? clinical) async {
@@ -308,8 +317,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final score = result.tbScore.toStringAsFixed(1);
     final status = result.isPositive ? 'TB indicated' : 'No TB indicated';
     final prompt = 'My cough screening result: $status. TB score: $score/100 '
-      '(0 = no TB, 100 = TB indicated). Please explain what it means, '
-      'how serious it is, and the recommended next steps.';
+        '(0 = no TB, 100 = TB indicated). Please explain what it means, '
+        'how serious it is, and the recommended next steps.';
     ConsultRequest.instance.submit(prompt);
     widget.onConsult?.call();
   }
@@ -707,8 +716,8 @@ class _ResultView extends StatelessWidget {
                         ? 'Based on cough sound + symptoms'
                         : 'Based on cough sound',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontSize: 12, color: AuthStyles.subtle),
+                    style:
+                        const TextStyle(fontSize: 12, color: AuthStyles.subtle),
                   ),
                   const SizedBox(height: 4),
                   const Text(
@@ -721,8 +730,7 @@ class _ResultView extends StatelessWidget {
                     'For screening only — not a medical diagnosis. '
                     'Please consult a doctor for accurate advice.',
                     textAlign: TextAlign.center,
-                    style:
-                        TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                   ),
                   const Spacer(flex: 2),
                   if (onConsult != null) ...[

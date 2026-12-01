@@ -58,4 +58,59 @@ class ClinicalAnswers {
     }
     return null;
   }
+
+  /// Builds answers from raw form input. Returns exactly one of answers/error;
+  /// the error is a specific English message for the first invalid field.
+  static ({ClinicalAnswers? answers, String? error}) fromForm({
+    required String age,
+    required String? sex,
+    required String height,
+    required String weight,
+    required String coughDays,
+    bool tbPrior = false,
+    bool hemoptysis = false,
+    bool weightLoss = false,
+    bool smokedLastWeek = false,
+    bool fever = false,
+    bool nightSweats = false,
+  }) {
+    double? dec(String t) => double.tryParse(t.trim().replaceAll(',', '.'));
+    final a = int.tryParse(age.trim());
+    final d = int.tryParse(coughDays.trim());
+    final h = dec(height);
+    final w = dec(weight);
+    // Messages here cover unparseable input; validate() covers the ranges.
+    if (a == null)
+      return (
+        answers: null,
+        error: 'Age must be a whole number between 18 and 100.'
+      );
+    if (sex != 'male' && sex != 'female')
+      return (answers: null, error: 'Please select your sex.');
+    if (h == null)
+      return (answers: null, error: 'Enter your height in cm (100-230).');
+    if (w == null)
+      return (answers: null, error: 'Enter your weight in kg (25-250).');
+    if (d == null)
+      return (
+        answers: null,
+        error:
+            'Cough duration must be a whole number of days between 1 and 365.'
+      );
+    final c = ClinicalAnswers(
+      age: a,
+      sex: sex!,
+      heightCm: h,
+      weightKg: w,
+      coughDays: d,
+      tbPrior: tbPrior,
+      hemoptysis: hemoptysis,
+      weightLoss: weightLoss,
+      smokedLastWeek: smokedLastWeek,
+      fever: fever,
+      nightSweats: nightSweats,
+    );
+    final e = c.validate();
+    return (answers: e == null ? c : null, error: e);
+  }
 }

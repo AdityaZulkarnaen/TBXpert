@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/clinical_answers.dart';
 import 'auth/auth_widgets.dart';
 
-/// Optional symptom questionnaire. Pops with [ClinicalAnswers] on "Analyze",
-/// or null on "Skip" / back (audio only).
+/// Optional symptom questionnaire. Pops [ClinicalAnswers] on "Analyze",
+/// [skipped] on "Skip" (audio only), or null on back (return to review).
 class SymptomFormScreen extends StatefulWidget {
   const SymptomFormScreen({super.key});
+
+  static const Object skipped = Object();
 
   @override
   State<SymptomFormScreen> createState() => _SymptomFormScreenState();
@@ -37,33 +39,27 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
     super.dispose();
   }
 
-  /// Null until every field is filled, so empty input shows no error yet.
-  ClinicalAnswers? get _answers {
-    final age = int.tryParse(_age.text.trim());
-    final days = int.tryParse(_days.text.trim());
-    final h = double.tryParse(_height.text.trim().replaceAll(',', '.'));
-    final w = double.tryParse(_weight.text.trim().replaceAll(',', '.'));
-    if (age == null || days == null || h == null || w == null) return null;
-    return ClinicalAnswers(
-      age: age,
-      sex: _sex ?? '',
-      heightCm: h,
-      weightKg: w,
-      coughDays: days,
-      tbPrior: _yes['tb_prior']!,
-      hemoptysis: _yes['hemoptysis']!,
-      weightLoss: _yes['weight_loss']!,
-      smokedLastWeek: _yes['smoked_last_week']!,
-      fever: _yes['fever']!,
-      nightSweats: _yes['night_sweats']!,
-    );
-  }
+  bool _touched = false;
+
+  ({ClinicalAnswers? answers, String? error}) get _parsed =>
+      ClinicalAnswers.fromForm(
+        age: _age.text,
+        sex: _sex,
+        height: _height.text,
+        weight: _weight.text,
+        coughDays: _days.text,
+        tbPrior: _yes['tb_prior']!,
+        hemoptysis: _yes['hemoptysis']!,
+        weightLoss: _yes['weight_loss']!,
+        smokedLastWeek: _yes['smoked_last_week']!,
+        fever: _yes['fever']!,
+        nightSweats: _yes['night_sweats']!,
+      );
 
   @override
   Widget build(BuildContext context) {
-    final answers = _answers;
-    final error = answers?.validate();
-    final complete = answers != null;
+    final answers = _parsed.answers;
+    final error = _parsed.error;
 
     Widget field(String label, TextEditingController c,
         {bool decimal = false}) {
@@ -71,7 +67,7 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
         padding: const EdgeInsets.only(bottom: 12),
         child: TextField(
           controller: c,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(() => _touched = true),
           keyboardType: TextInputType.numberWithOptions(decimal: decimal),
           decoration: InputDecoration(
             labelText: label,
@@ -106,8 +102,10 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
                 ButtonSegment(value: 'female', label: Text('Female')),
               ],
               selected: {if (_sex != null) _sex!},
-              onSelectionChanged: (s) =>
-                  setState(() => _sex = s.isEmpty ? null : s.first),
+              onSelectionChanged: (s) => setState(() {
+                _touched = true;
+                _sex = s.isEmpty ? null : s.first;
+              }),
             ),
             const SizedBox(height: 12),
             field('Height (cm)', _height, decimal: true),
@@ -121,7 +119,7 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
                 value: _yes[e.key]!,
                 onChanged: (v) => setState(() => _yes[e.key] = v),
               ),
-            if (complete && error != null)
+            if (_touched && error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(error,
@@ -136,12 +134,13 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
             const SizedBox(height: 16),
             GradientButton(
               label: 'Analyze',
-              onPressed: complete && error == null
+              onPressed: answers != null
                   ? () => Navigator.of(context).pop(answers)
                   : null,
             ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(null),
+              onPressed: () =>
+                  Navigator.of(context).pop(SymptomFormScreen.skipped),
               child: const Text('Skip'),
             ),
           ],
