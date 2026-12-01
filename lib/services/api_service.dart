@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/clinical_answers.dart';
+
 /// Parsed response from the cough-prediction backend.
 class PredictionResult {
   final String status;
@@ -11,10 +13,14 @@ class PredictionResult {
   /// TB score in 0-100 range (0 = no TB, 100 = TB indicated).
   final double tbScore;
 
+  /// 'audio' or 'audio+klinis' (audio plus symptom answers).
+  final String model;
+
   const PredictionResult({
     required this.status,
     required this.prediction,
     required this.tbScore,
+    this.model = 'audio',
   });
 
   /// Follows the server's label: its threshold (about 36/100) is chosen for
@@ -56,6 +62,7 @@ class PredictionResult {
         status: 'success',
         prediction: positive ? 'TB_POSITIVE' : 'TB_NEGATIVE',
         tbScore: tbScore,
+        model: (json['model'] as String?) ?? 'audio',
       );
     }
 
@@ -72,6 +79,7 @@ class PredictionResult {
       status: (json['status'] as String?) ?? 'success',
       prediction: positive ? 'TB_POSITIVE' : 'TB_NEGATIVE',
       tbScore: tbScore,
+      model: (json['model'] as String?) ?? 'audio',
     );
   }
 }
@@ -120,9 +128,15 @@ class ApiService {
 
   /// Uploads the recorded cough audio at [filePath] and returns the model's
   /// prediction from the FastAPI backend.
-  Future<PredictionResult> uploadCoughAudio(String filePath) async {
+  Future<PredictionResult> uploadCoughAudio(
+    String filePath, {
+    ClinicalAnswers? clinical,
+  }) async {
     final request = http.MultipartRequest('POST', Uri.parse(_endpoint))
       ..files.add(await http.MultipartFile.fromPath('file', filePath));
+    if (clinical != null) {
+      request.fields['clinical'] = jsonEncode(clinical.toJson());
+    }
     http.Response response;
     try {
       response = await request

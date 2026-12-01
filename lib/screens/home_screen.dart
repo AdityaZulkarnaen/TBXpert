@@ -8,10 +8,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
+import '../models/clinical_answers.dart';
 import '../services/api_service.dart';
 import '../services/consult_request.dart';
 import '../widgets/waveform.dart';
 import 'auth/auth_widgets.dart';
+import 'symptom_form_screen.dart';
 
 /// Steps of the cough-screening flow shown on the Diagnose tab.
 enum _Phase { idle, recording, review, analyzing, result }
@@ -252,8 +254,18 @@ class _HomeScreenState extends State<HomeScreen> {
     await _startRecording();
   }
 
+  /// Review -> symptom form -> analysis. Back or "Skip" sends audio only.
   Future<void> _analyze() async {
     await _safeStop();
+    if (!mounted || _recordingPath == null) return;
+    final answers = await Navigator.of(context).push<ClinicalAnswers?>(
+      MaterialPageRoute(builder: (_) => const SymptomFormScreen()),
+    );
+    if (!mounted) return;
+    await _upload(answers);
+  }
+
+  Future<void> _upload(ClinicalAnswers? clinical) async {
     final path = _recordingPath;
     if (path == null) return;
     setState(() {
@@ -261,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _phase = _Phase.analyzing;
     });
     try {
-      final result = await _api.uploadCoughAudio(path);
+      final result = await _api.uploadCoughAudio(path, clinical: clinical);
       if (!mounted) return;
       setState(() {
         _result = result;
@@ -690,6 +702,15 @@ class _ResultView extends StatelessWidget {
                   const SizedBox(height: 16),
                   _ConfidenceCard(score: scoreText),
                   const SizedBox(height: 8),
+                  Text(
+                    result.model == 'audio+klinis'
+                        ? 'Based on cough sound + symptoms'
+                        : 'Based on cough sound',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 12, color: AuthStyles.subtle),
+                  ),
+                  const SizedBox(height: 4),
                   const Text(
                     'TB score 0-100: 0 = no TB, 100 = TB indicated.',
                     textAlign: TextAlign.center,
