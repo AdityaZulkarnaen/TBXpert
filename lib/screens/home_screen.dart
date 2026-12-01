@@ -255,6 +255,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   bool _formOpen = false;
+  // Last submitted answers, kept in memory only so a retry after a failed
+  // analysis does not reopen an empty form.
+  ClinicalAnswers? _lastAnswers;
 
   /// Review -> symptom form -> analysis. Back returns to review; "Skip"
   /// sends audio only.
@@ -265,12 +268,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final Object? res;
     try {
       res = await Navigator.of(context).push<Object?>(
-        MaterialPageRoute(builder: (_) => const SymptomFormScreen()),
+        MaterialPageRoute(
+            builder: (_) => SymptomFormScreen(initial: _lastAnswers)),
       );
     } finally {
       _formOpen = false;
     }
     if (!mounted || res == null) return; // back: stay on review
+    if (res is ClinicalAnswers) _lastAnswers = res;
     await _upload(res is ClinicalAnswers ? res : null);
   }
 
@@ -288,11 +293,13 @@ class _HomeScreenState extends State<HomeScreen> {
         _result = result;
         _phase = _Phase.result;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to analyze. Check your connection and retry.'),
+        SnackBar(
+          content: Text(e is ApiException
+              ? e.message
+              : 'Failed to analyze. Check your connection and retry.'),
         ),
       );
       setState(() => _phase = _Phase.review);
@@ -308,6 +315,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _elapsedMs = 0;
       _recordingPath = null;
       _result = null;
+      _lastAnswers = null;
     });
   }
 

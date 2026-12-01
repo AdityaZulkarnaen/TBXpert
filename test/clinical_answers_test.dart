@@ -96,4 +96,22 @@ void main() {
       expect(r.answers!.heightCm, 170.5);
     });
   });
+
+  group('BMI plausibility (12-50, same as server)', () {
+    const msg =
+        'Please check your height and weight (BMI must be between 12 and 50).';
+    String? check(String h, String w) => ClinicalAnswers.fromForm(
+            age: '40', sex: 'male', height: h, weight: w, coughDays: '10')
+        .error;
+
+    test('BMI 37.0 is valid', () => expect(check('170', '107'), isNull));
+    test('BMI 52.4 is rejected', () => expect(check('107', '60'), msg));
+    test('BMI 57.1 is rejected', () => expect(check('170', '165'), msg));
+    test('BMI exactly 12 is valid', () => expect(check('200', '48'), isNull));
+    test('BMI exactly 50 is valid', () => expect(check('100', '50'), isNull));
+    test('BMI just under 12 is rejected',
+        () => expect(check('200', '47.9'), msg));
+    test('BMI just over 50 is rejected',
+        () => expect(check('100', '50.1'), msg));
+  });
 }

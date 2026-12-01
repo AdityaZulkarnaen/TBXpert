@@ -84,6 +84,16 @@ class PredictionResult {
   }
 }
 
+/// An error the server reported (or a non-200 status). [message] is shown
+/// to the user verbatim.
+class ApiException implements Exception {
+  final String message;
+  const ApiException(this.message);
+
+  @override
+  String toString() => message;
+}
+
 /// Wraps the prediction backend. Override the endpoint with TBC_API_URL in .env.
 class ApiService {
   static const String _defaultEndpoint =
@@ -149,17 +159,24 @@ class ApiService {
       );
     }
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Prediction request failed: HTTP ${response.statusCode}',
-      );
-    }
+    return parseResponse(
+        response.statusCode, utf8.decode(response.bodyBytes));
+  }
 
-    final json =
-        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-    final error = json['error'];
+  /// Turns a status and body into a result, or an [ApiException] carrying
+  /// the server's `error` message (or a generic one when there is none).
+  static PredictionResult parseResponse(int status, String body) {
+    Map<String, dynamic>? json;
+    try {
+      final d = jsonDecode(body);
+      if (d is Map<String, dynamic>) json = d;
+    } catch (_) {}
+    final error = json?['error'];
     if (error != null && error.toString().isNotEmpty) {
-      throw Exception(error.toString());
+      throw ApiException(error.toString());
+    }
+    if (status != 200 || json == null) {
+      throw ApiException('Prediction request failed: HTTP $status');
     }
     return PredictionResult.fromJson(json);
   }

@@ -6,7 +6,10 @@ import 'auth/auth_widgets.dart';
 /// Optional symptom questionnaire. Pops [ClinicalAnswers] on "Analyze",
 /// [skipped] on "Skip" (audio only), or null on back (return to review).
 class SymptomFormScreen extends StatefulWidget {
-  const SymptomFormScreen({super.key});
+  const SymptomFormScreen({super.key, this.initial});
+
+  /// Answers to prefill (the last ones submitted this session).
+  final ClinicalAnswers? initial;
 
   static const Object skipped = Object();
 
@@ -30,6 +33,26 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
     'night_sweats': 'Night sweats',
   };
   final Map<String, bool> _yes = {for (final k in _symptoms.keys) k: false};
+
+  @override
+  void initState() {
+    super.initState();
+    final i = widget.initial;
+    if (i == null) return;
+    String num(double v) =>
+        v == v.roundToDouble() ? v.toInt().toString() : '$v';
+    _age.text = '${i.age}';
+    _height.text = num(i.heightCm);
+    _weight.text = num(i.weightKg);
+    _days.text = '${i.coughDays}';
+    _sex = i.sex;
+    _yes['tb_prior'] = i.tbPrior;
+    _yes['hemoptysis'] = i.hemoptysis;
+    _yes['weight_loss'] = i.weightLoss;
+    _yes['smoked_last_week'] = i.smokedLastWeek;
+    _yes['fever'] = i.fever;
+    _yes['night_sweats'] = i.nightSweats;
+  }
 
   @override
   void dispose() {

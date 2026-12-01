@@ -56,6 +56,11 @@ class ClinicalAnswers {
     if (coughDays < 1 || coughDays > 365) {
       return 'Cough duration must be between 1 and 365 days.';
     }
+    // Same 12-50 range as the server.
+    final bmi = weightKg / ((heightCm / 100) * (heightCm / 100));
+    if (bmi < 12 || bmi > 50) {
+      return 'Please check your height and weight (BMI must be between 12 and 50).';
+    }
     return null;
   }
 
